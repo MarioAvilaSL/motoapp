@@ -68,6 +68,23 @@ class ViajeViewModel(
         }
     }
 
+    /** RF11: registra un viaje con distancia ingresada a mano (sin usar el GPS). */
+    fun registrarViajeManual(km: Double) {
+        val vehiculoId = vehiculoActivoId.value
+        if (vehiculoId == null) {
+            mensaje = "Selecciona un vehículo activo primero"
+            return
+        }
+        if (km <= 0) {
+            mensaje = "Ingresa una distancia válida"
+            return
+        }
+        viewModelScope.launch {
+            repository.registrarViajeManual(vehiculoId, km)
+            mensaje = "Viaje manual guardado: %.2f km".format(km)
+        }
+    }
+
     fun limpiarMensaje() {
         mensaje = null
     }

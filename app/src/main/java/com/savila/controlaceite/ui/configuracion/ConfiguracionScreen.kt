@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.LocalGasStation
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Divider
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -60,10 +61,20 @@ fun ConfiguracionScreen(
 
     var textoKmEntreCambios by remember { mutableStateOf("") }
     var textoKmAviso by remember { mutableStateOf("") }
+    var camposCargados by remember { mutableStateOf(false) }
     var mensajeRespaldo by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(kmEntreCambios) { if (textoKmEntreCambios.isEmpty()) textoKmEntreCambios = kmEntreCambios.toInt().toString() }
-    LaunchedEffect(kmAviso) { if (textoKmAviso.isEmpty()) textoKmAviso = kmAviso.toInt().toString() }
+    // Se cargan los valores guardados UNA sola vez (al llegar el primer valor real de
+    // DataStore). Antes esto se repetía en cada recomposición y competía con el guardado
+    // automático por cada tecla, provocando que el campo "volviera" al valor anterior
+    // mientras el usuario todavía estaba escribiendo uno nuevo.
+    LaunchedEffect(kmEntreCambios, kmAviso) {
+        if (!camposCargados) {
+            textoKmEntreCambios = kmEntreCambios.toInt().toString()
+            textoKmAviso = kmAviso.toInt().toString()
+            camposCargados = true
+        }
+    }
 
     val lanzadorExportar = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream")
@@ -115,25 +126,38 @@ fun ConfiguracionScreen(
 
             OutlinedTextField(
                 value = textoKmEntreCambios,
-                onValueChange = { valor ->
-                    textoKmEntreCambios = valor.filter { it.isDigit() }
-                    valor.toDoubleOrNull()?.let { viewModel.actualizarKmEntreCambios(it) }
-                },
+                onValueChange = { valor -> textoKmEntreCambios = valor.filter { it.isDigit() } },
                 label = { Text("Km por defecto entre cambios") },
                 modifier = Modifier.fillMaxWidth()
             )
 
             OutlinedTextField(
                 value = textoKmAviso,
-                onValueChange = { valor ->
-                    textoKmAviso = valor.filter { it.isDigit() }
-                    valor.toDoubleOrNull()?.let { viewModel.actualizarKmAvisoRecordatorio(it) }
-                },
+                onValueChange = { valor -> textoKmAviso = valor.filter { it.isDigit() } },
                 label = { Text("Avisar cuando falten (km)") },
                 modifier = Modifier.fillMaxWidth()
             )
 
             Text("Unidad de distancia: kilómetros (km)", style = MaterialTheme.typography.bodyMedium)
+
+            Button(
+                onClick = {
+                    val nuevoKmEntreCambios = textoKmEntreCambios.toDoubleOrNull()
+                    val nuevoKmAviso = textoKmAviso.toDoubleOrNull()
+                    if (nuevoKmEntreCambios == null || nuevoKmEntreCambios <= 0) {
+                        mensajeRespaldo = "Ingresa un valor válido para km entre cambios"
+                        return@Button
+                    }
+                    if (nuevoKmAviso == null || nuevoKmAviso <= 0) {
+                        mensajeRespaldo = "Ingresa un valor válido para el aviso"
+                        return@Button
+                    }
+                    viewModel.actualizarKmEntreCambios(nuevoKmEntreCambios)
+                    viewModel.actualizarKmAvisoRecordatorio(nuevoKmAviso)
+                    mensajeRespaldo = "Configuración guardada"
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Guardar cambios") }
 
             Divider()
 

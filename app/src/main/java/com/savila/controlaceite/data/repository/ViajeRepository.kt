@@ -44,4 +44,23 @@ class ViajeRepository(
         val nuevoKm = vehiculo.kilometrajeActual + distanciaKm
         vehiculoRepository.actualizarKilometraje(vehiculo.id, nuevoKm)
     }
+
+    /**
+     * RF11: registra un recorrido con la distancia ingresada manualmente,
+     * como alternativa al seguimiento automático por GPS.
+     */
+    suspend fun registrarViajeManual(vehiculoId: Long, distanciaKm: Double) {
+        val ahora = System.currentTimeMillis()
+        val viaje = ViajeEntity(
+            vehiculoId = vehiculoId,
+            horaInicio = ahora,
+            horaFin = ahora,
+            distanciaKm = distanciaKm,
+            estado = EstadoViaje.FINALIZADO
+        )
+        dao.insertar(viaje)
+
+        val vehiculo = vehiculoRepository.obtenerPorId(vehiculoId) ?: return
+        vehiculoRepository.actualizarKilometraje(vehiculo.id, vehiculo.kilometrajeActual + distanciaKm)
+    }
 }

@@ -1,6 +1,15 @@
 package com.savila.controlaceite.ui.navigation
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -10,17 +19,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.savila.controlaceite.data.local.entity.VehiculoEntity
 import com.savila.controlaceite.di.GenericViewModelFactory
 import com.savila.controlaceite.ui.aceites.AceiteScreen
 import com.savila.controlaceite.ui.configuracion.ConfiguracionScreen
@@ -33,10 +42,15 @@ import com.savila.controlaceite.ui.vehiculos.PerfilScreen
 import com.savila.controlaceite.ui.vehiculos.VehiculoFormScreen
 import com.savila.controlaceite.ui.vehiculos.VehiculoViewModel
 import com.savila.controlaceite.ui.viajes.ViajeScreen
+import kotlinx.coroutines.launch
 
+private const val RUTA_PRINCIPAL = "main"
 private const val RUTA_MANTENIMIENTO_FORM = "mantenimiento_form"
 private const val RUTA_CONFIGURACION = "configuracion"
 private const val RUTA_ACEITES = "aceites"
+
+// Duración corta y consistente para todas las transiciones (RNF05: fluidez, sensación "iOS-like")
+private const val DURACION_TRANSICION_MS = 260
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,7 +58,6 @@ fun AppNavGraph() {
     val navController = rememberNavController()
     val appContext = LocalContext.current.applicationContext
 
-    // ViewModels compartidos entre pantallas hermanas (lista <-> formulario)
     val vehiculoViewModel: VehiculoViewModel = viewModel(
         factory = GenericViewModelFactory { container ->
             VehiculoViewModel(container.vehiculoRepository, container.configuracionRepository)
@@ -61,68 +74,81 @@ fun AppNavGraph() {
         }
     )
 
+    // Se recuerda a nivel de AppNavGraph (y no dentro del composable "main") para que
+    // conserve la pestaña activa aunque se navegue a una pantalla hija y se regrese.
+    val pagerState = rememberPagerState(pageCount = { itemsBarraInferior.size })
+
     val backStackEntry by navController.currentBackStackEntryAsState()
     val rutaActual = backStackEntry?.destination?.route
-    val mostrarBarraInferior = rutaActual in itemsBarraInferior.map { it.ruta }
+    val mostrarBarraInferior = rutaActual == RUTA_PRINCIPAL
 
     Scaffold(
         bottomBar = {
             if (mostrarBarraInferior) {
-                NavigationBar {
-                    val destinoActual = backStackEntry?.destination
-                    itemsBarraInferior.forEach { pantalla ->
-                        NavigationBarItem(
-                            selected = destinoActual?.hierarchy?.any { it.route == pantalla.ruta } == true,
-                            onClick = {
-                                navController.navigate(pantalla.ruta) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = { Icon(pantalla.icono, contentDescription = pantalla.etiqueta) },
-                            label = { Text(pantalla.etiqueta) }
-                        )
-                    }
-                }
+                BarraInferior(pagerState)
             }
         }
     ) { padding ->
         NavHost(
             navController = navController,
-            startDestination = Pantalla.Inicio.ruta,
-            modifier = Modifier.padding(padding)
+            startDestination = RUTA_PRINCIPAL,
+            modifier = Modifier.padding(padding),
+            // Transiciones por defecto para TODA la navegación (formularios, configuración, etc.):
+            // deslizamiento horizontal + fundido, más fluido que el corte seco por defecto.
+            enterTransition = {
+                slideInHorizontally(
+                    initialOffsetX = { ancho -> ancho },
+                    animationSpec = tween(DURACION_TRANSICION_MS)
+                ) + fadeIn(tween(DURACION_TRANSICION_MS))
+            },
+            exitTransition = {
+                slideOutHorizontally(
+                    targetOffsetX = { ancho -> -ancho / 4 },
+                    animationSpec = tween(DURACION_TRANSICION_MS)
+                ) + fadeOut(tween(DURACION_TRANSICION_MS))
+            },
+            popEnterTransition = {
+                slideInHorizontally(
+                    initialOffsetX = { ancho -> -ancho / 4 },
+                    animationSpec = tween(DURACION_TRANSICION_MS)
+                ) + fadeIn(tween(DURACION_TRANSICION_MS))
+            },
+            popExitTransition = {
+                slideOutHorizontally(
+                    targetOffsetX = { ancho -> ancho },
+                    animationSpec = tween(DURACION_TRANSICION_MS)
+                ) + fadeOut(tween(DURACION_TRANSICION_MS))
+            }
         ) {
-            composable(Pantalla.Inicio.ruta) {
-                DashboardScreen()
-            }
-            composable(Pantalla.Viajes.ruta) {
-                ViajeScreen()
-            }
-            composable(Pantalla.Mantenimiento.ruta) {
-                MantenimientoScreen(
-                    viewModel = mantenimientoViewModel,
-                    onAgregar = { navController.navigate(RUTA_MANTENIMIENTO_FORM) }
-                )
-            }
-            composable(Pantalla.Estadisticas.ruta) {
-                EstadisticasScreen()
-            }
-            composable(Pantalla.Perfil.ruta) {
-                PerfilScreen(
-                    viewModel = vehiculoViewModel,
-                    onAgregarVehiculo = {
-                        vehiculoViewModel.limpiarFormulario()
-                        navController.navigate("$RUTA_VEHICULO_FORM?vehiculoId=-1")
-                    },
-                    onEditarVehiculo = { vehiculo ->
-                        vehiculoViewModel.cargarParaEditar(vehiculo)
-                        navController.navigate("$RUTA_VEHICULO_FORM?vehiculoId=${vehiculo.id}")
-                    },
-                    onAbrirConfiguracion = { navController.navigate(RUTA_CONFIGURACION) }
-                )
+            composable(RUTA_PRINCIPAL) {
+                // Las 5 pestañas viven en un solo Pager: permite cambiar de pestaña
+                // tocando la barra inferior O deslizando el dedo (gesto), sincronizados.
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxSize()
+                ) { pagina ->
+                    when (pagina) {
+                        0 -> DashboardScreen()
+                        1 -> ViajeScreen()
+                        2 -> MantenimientoScreen(
+                            viewModel = mantenimientoViewModel,
+                            onAgregar = { navController.navigate(RUTA_MANTENIMIENTO_FORM) }
+                        )
+                        3 -> EstadisticasScreen()
+                        4 -> PerfilScreen(
+                            viewModel = vehiculoViewModel,
+                            onAgregarVehiculo = {
+                                vehiculoViewModel.limpiarFormulario()
+                                navController.navigate("$RUTA_VEHICULO_FORM?vehiculoId=-1")
+                            },
+                            onEditarVehiculo = { vehiculo ->
+                                vehiculoViewModel.cargarParaEditar(vehiculo)
+                                navController.navigate("$RUTA_VEHICULO_FORM?vehiculoId=${vehiculo.id}")
+                            },
+                            onAbrirConfiguracion = { navController.navigate(RUTA_CONFIGURACION) }
+                        )
+                    }
+                }
             }
             composable(
                 route = RUTA_VEHICULO_FORM_CON_ID,
@@ -155,6 +181,24 @@ fun AppNavGraph() {
             composable(RUTA_ACEITES) {
                 AceiteScreen(onVolver = { navController.popBackStack() })
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BarraInferior(pagerState: PagerState) {
+    val scope = rememberCoroutineScope()
+    NavigationBar {
+        itemsBarraInferior.forEachIndexed { index, pantalla ->
+            NavigationBarItem(
+                selected = pagerState.currentPage == index,
+                onClick = {
+                    scope.launch { pagerState.animateScrollToPage(index) }
+                },
+                icon = { Icon(pantalla.icono, contentDescription = pantalla.etiqueta) },
+                label = { Text(pantalla.etiqueta) }
+            )
         }
     }
 }

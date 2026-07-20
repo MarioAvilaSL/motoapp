@@ -9,13 +9,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -69,6 +72,8 @@ fun ViajeScreen() {
         permisoConcedido = concedido
         if (concedido) viewModel.iniciarViaje()
     }
+
+    var mostrarDialogoManual by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = { TopAppBar(title = { Text("Viajes") }) }
@@ -138,6 +143,15 @@ fun ViajeScreen() {
                 }
             }
 
+            if (!rastreando) {
+                androidx.compose.material3.TextButton(
+                    onClick = { mostrarDialogoManual = true },
+                    modifier = Modifier.padding(top = 12.dp)
+                ) {
+                    Text("Agregar viaje manualmente")
+                }
+            }
+
             viewModel.mensaje?.let { texto ->
                 LaunchedEffect(texto) {
                     kotlinx.coroutines.delay(3000)
@@ -160,4 +174,50 @@ fun ViajeScreen() {
             }
         }
     }
+
+    if (mostrarDialogoManual) {
+        DialogoViajeManual(
+            onDismiss = { mostrarDialogoManual = false },
+            onConfirmar = { km ->
+                viewModel.registrarViajeManual(km)
+                mostrarDialogoManual = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun DialogoViajeManual(
+    onDismiss: () -> Unit,
+    onConfirmar: (Double) -> Unit
+) {
+    var texto by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Agregar viaje manual") },
+        text = {
+            Column {
+                Text(
+                    "Ingresa la distancia recorrida si prefieres no usar el GPS.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 8.dp))
+                OutlinedTextField(
+                    value = texto,
+                    onValueChange = { valor -> texto = valor.filter { it.isDigit() || it == '.' } },
+                    label = { Text("Distancia (km)") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                texto.toDoubleOrNull()?.let { onConfirmar(it) }
+            }) { Text("Guardar") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancelar") }
+        }
+    )
 }
