@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.LocalGasStation
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Divider
@@ -122,7 +124,7 @@ fun ConfiguracionScreen(
             modifier = Modifier.fillMaxSize().padding(padding).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            Text("Recordatorios", style = MaterialTheme.typography.titleMedium)
+            SeccionTitulo(Icons.Filled.NotificationsActive, "Recordatorios")
 
             OutlinedTextField(
                 value = textoKmEntreCambios,
@@ -161,7 +163,7 @@ fun ConfiguracionScreen(
 
             Divider()
 
-            Text("Catálogo", style = MaterialTheme.typography.titleMedium)
+            SeccionTitulo(Icons.Filled.LocalGasStation, "Catálogo")
             Card(modifier = Modifier.fillMaxWidth().clickable { onAbrirCatalogoAceites() }) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -175,7 +177,7 @@ fun ConfiguracionScreen(
 
             Divider()
 
-            Text("Respaldo local (RF18)", style = MaterialTheme.typography.titleMedium)
+            SeccionTitulo(Icons.Filled.CloudUpload, "Respaldo local")
             Text(
                 "Exporta un archivo con toda tu información para conservarla al cambiar de dispositivo, o restaura un respaldo anterior.",
                 style = MaterialTheme.typography.bodyMedium
@@ -190,5 +192,18 @@ fun ConfiguracionScreen(
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Importar respaldo") }
         }
+    }
+}
+
+@Composable
+private fun SeccionTitulo(icono: androidx.compose.ui.graphics.vector.ImageVector, texto: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            icono,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(end = 8.dp)
+        )
+        Text(texto, style = MaterialTheme.typography.titleMedium)
     }
 }

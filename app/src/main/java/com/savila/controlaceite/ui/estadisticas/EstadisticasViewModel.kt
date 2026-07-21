@@ -20,7 +20,10 @@ data class EstadisticasUiState(
     val numeroCambios: Int = 0,
     val kmPromedioEntreCambios: Double = 0.0,
     val aceiteMasUtilizado: String? = null,
-    val hayVehiculoActivo: Boolean = false
+    val hayVehiculoActivo: Boolean = false,
+    // Km recorridos en cada intervalo entre cambios de aceite, en orden cronológico,
+    // usado para dibujar la gráfica de barras simple.
+    val intervalosKm: List<Double> = emptyList()
 )
 
 class EstadisticasViewModel(
@@ -61,12 +64,23 @@ class EstadisticasViewModel(
                             .maxByOrNull { it.value }
                             ?.key
 
+                        // Intervalos km entre cambios consecutivos (orden cronológico),
+                        // partiendo del kilometraje inicial del vehículo.
+                        val ordenados = mantenimientos.sortedBy { it.fecha }
+                        val intervalos = mutableListOf<Double>()
+                        var kmAnterior = vehiculo.kilometrajeInicial
+                        for (m in ordenados) {
+                            intervalos.add((m.kilometraje - kmAnterior).coerceAtLeast(0.0))
+                            kmAnterior = m.kilometraje
+                        }
+
                         EstadisticasUiState(
                             kmTotalesRecorridos = kmTotales,
                             numeroCambios = numeroCambios,
                             kmPromedioEntreCambios = promedio,
                             aceiteMasUtilizado = tipoMasUsado?.let { nombreTipoAceite(it) },
-                            hayVehiculoActivo = true
+                            hayVehiculoActivo = true,
+                            intervalosKm = intervalos
                         )
                     }
                 }
