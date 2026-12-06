@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "ControlAceite"
+rootProject.name = "MotoApp"
 include(":app")

@@ -1,0 +1,14 @@
+{
+  "name": "motoapp",
+  "private": true,
+  "workspaces": ["apps/api", "apps/web"],
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "db:up": "docker compose -f infra/docker-compose.yml up -d --wait",
+    "db:down": "docker compose -f infra/docker-compose.yml down",
+    "dev:api": "npm run dev -w @motoapp/api",
+    "dev:web": "npm run dev -w @motoapp/web",
+    "build": "npm run build --workspaces",
+    "test": "npm run test --workspaces"
+  }
+}

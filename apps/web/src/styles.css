@@ -1,0 +1,81 @@
+/* Identidad "asfalto y naranja". Los mismos valores están en Color.kt de Android. */
+:root {
+  color-scheme: light;
+  --fondo: #f7f8fa;
+  --superficie: #ffffff;
+  --texto: #0f1115;
+  --texto-suave: #4b5563;
+  --borde: #dde0e6;
+  --acento: #c2410c;
+  --acento-texto: #ffffff;
+  --bien: #166534;
+  --mal: #b91c1c;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --fondo: #0f1115;
+    --superficie: #181b21;
+    --texto: #eef0f3;
+    --texto-suave: #c4c9d2;
+    --borde: #2f3540;
+    --acento: #fb923c;
+    --acento-texto: #0f1115;
+    --bien: #4ade80;
+    --mal: #f87171;
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --fondo: #0f1115;
+  --superficie: #181b21;
+  --texto: #eef0f3;
+  --texto-suave: #c4c9d2;
+  --borde: #2f3540;
+  --acento: #fb923c;
+  --acento-texto: #0f1115;
+  --bien: #4ade80;
+  --mal: #f87171;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font: 16px/1.5 system-ui, 'Segoe UI', Roboto, sans-serif;
+}
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+  background: var(--superficie);
+  border-bottom: 3px solid var(--acento);
+}
+.marca { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; }
+.marca span { color: var(--acento); }
+main { max-width: 720px; margin: 0 auto; padding: 24px 16px; }
+h1 { font-size: 1.5rem; margin: 0 0 16px; }
+.tarjeta {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  padding: 20px;
+}
+.tarjeta h2 { margin: 0 0 8px; font-size: 1rem; }
+.estado-ok { color: var(--bien); }
+.estado-error { color: var(--mal); }
+.suave { color: var(--texto-suave); }
+select, button {
+  font: inherit;
+  color: var(--texto);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  padding: 6px 12px;
+}
+button { background: var(--acento); color: var(--acento-texto); border-color: var(--acento); cursor: pointer; }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }

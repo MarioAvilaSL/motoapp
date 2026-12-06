@@ -1,0 +1,20 @@
+name: motoapp
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: motoapp
+      POSTGRES_PASSWORD: motoapp_dev_only
+      POSTGRES_DB: motoapp
+    ports:
+      # Solo accesible desde tu PC. Puerto 5433 para no chocar con un PostgreSQL instalado.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U motoapp -d motoapp"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+volumes:
+  pgdata:
