@@ -3,7 +3,7 @@
 Gestión de motocicletas: mantenimientos, aceite y consumibles, kilometraje, viajes con GPS, recordatorios y gastos.
 App Android que funciona sin conexión, web y API con PostgreSQL, sincronizadas entre sí.
 
-Estado: **fase 0 (base del proyecto)**. Plan completo en `docs/`.
+Estado: **fase 1 (cuentas y motos en API y web)**. Plan en `docs/decisiones.md`; endpoints en `docs/api.md`.
 
 | Carpeta | Contenido |
 | --- | --- |
@@ -38,6 +38,20 @@ notepad apps\api\.env
 *Alternativa con Docker:* `npm run db:up` crea una base con el usuario `motoapp` en el puerto 5433; usa
 `DATABASE_URL=postgresql://motoapp:motoapp_dev_only@localhost:5433/motoapp`.
 
+## Configurar la API
+
+En `apps\api\.env` hacen falta, además de `DATABASE_URL`, estas dos líneas (ver `.env.example`):
+
+```powershell
+# Genera un secreto y pégalo como JWT_SECRET=...
+node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+```
+
+- `JWT_SECRET`: firma las sesiones; mínimo 32 caracteres, secreto, distinto en cada instalación.
+- `ALLOW_REGISTRATION`: déjalo en `true` para crear tu cuenta y cámbialo a `false` después.
+
+Al arrancar, la API crea o actualiza sola las tablas (migraciones en `apps/api/migrations`).
+
 ## Arrancar API y web
 
 ```powershell
@@ -51,12 +65,14 @@ En otra ventana de PowerShell:
 npm run dev:web      # web en http://localhost:5173
 ```
 
-La web debe mostrar "API y base de datos funcionando". Si detienes PostgreSQL, mostrará que no responde.
+Abre la web, pulsa *Regístrate* y crea tu cuenta. Abajo de cada pantalla se ve si el servidor responde.
 
 ## Pruebas
 
 ```powershell
 npm test             # API (necesita PostgreSQL y apps\api\.env) y web
+
+Las pruebas de la API crean un esquema temporal aleatorio dentro de tu base y lo borran al terminar; no tocan tus datos.
 ```
 
 ## Android

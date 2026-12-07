@@ -8,6 +8,11 @@
 - Uso personal, APK instalado en teléfonos propios, repositorio público.
 - Unidades: litros y dólares.
 
+## Cambios respecto al plan inicial
+
+- **Migraciones SQL propias en lugar de Prisma.** Ventajas: control total del SQL que necesita la sincronización (contador por usuario dentro de la transacción, índices parciales, borrado lógico); sin binarios que descargar; se pueden probar en este entorno. Desventajas: hay que escribir las consultas a mano, sin cliente generado. Se mantiene `pg` con consultas parametrizadas y Zod para validar.
+- **Registro controlado por `ALLOW_REGISTRATION`**, porque el repositorio es público y la API será de uso personal.
+
 ## Fases
 
 0 Base · 1 Cuentas y motos · 2 Sincronización · 3 Mantenimiento · 4 Viajes GPS · 5 Fotos · 6 Estadísticas · 7 Extras · 8 Publicación

@@ -1,9 +1,27 @@
 import { Module } from '@nestjs/common';
+import { AuthController } from './auth/auth.controller.js';
+import { AuthGuard } from './auth/auth.guard.js';
+import { AuthService } from './auth/auth.service.js';
+import { PasswordService } from './auth/password.service.js';
+import { RateLimiter } from './auth/rate-limiter.js';
+import { TokenService } from './auth/token.service.js';
+import { CONFIG, loadConfig } from './config.js';
 import { DatabaseService } from './database.service.js';
 import { HealthController } from './health/health.controller.js';
+import { MotorcyclesController } from './motorcycles/motorcycles.controller.js';
+import { MotorcyclesService } from './motorcycles/motorcycles.service.js';
 
 @Module({
-  controllers: [HealthController],
-  providers: [DatabaseService],
+  controllers: [HealthController, AuthController, MotorcyclesController],
+  providers: [
+    { provide: CONFIG, useFactory: () => loadConfig() },
+    DatabaseService,
+    PasswordService,
+    TokenService,
+    RateLimiter,
+    AuthService,
+    AuthGuard,
+    MotorcyclesService,
+  ],
 })
 export class AppModule {}
