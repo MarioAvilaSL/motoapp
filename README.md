@@ -15,18 +15,33 @@ Estado: **fase 0 (base del proyecto)**. Plan completo en `docs/`.
 ## Requisitos en Windows
 
 1. [Node.js 22 LTS](https://nodejs.org) (incluye npm)
-2. [Docker Desktop](https://www.docker.com/products/docker-desktop/) (para PostgreSQL)
+2. [PostgreSQL 16 o superior](https://www.postgresql.org/download/windows/) instalado, con `psql` disponible (o Docker Desktop, ver más abajo)
 3. [Git](https://git-scm.com/download/win)
 4. [Android Studio](https://developer.android.com/studio) (incluye JDK 17+ y el SDK)
 
-## Arrancar API y web
+## Preparar la base de datos (una sola vez)
 
-En PowerShell, dentro de la carpeta del proyecto:
+Con tu PostgreSQL instalado, en PowerShell dentro de la carpeta del proyecto (te pedirá la clave del usuario `postgres`):
+
+```powershell
+psql -U postgres -v clave="ELIGE_UNA_CLAVE" -f infra/crear-base.sql
+```
+
+Si `psql` no se reconoce, usa la ruta completa, por ejemplo `& "C:\Program Files\PostgreSQL\17\bin\psql.exe" ...`.
+Después copia la configuración y pon tu clave en `DATABASE_URL`:
+
+```powershell
+Copy-Item apps\api\.env.example apps\api\.env
+notepad apps\api\.env
+```
+
+*Alternativa con Docker:* `npm run db:up` crea una base con el usuario `motoapp` en el puerto 5433; usa
+`DATABASE_URL=postgresql://motoapp:motoapp_dev_only@localhost:5433/motoapp`.
+
+## Arrancar API y web
 
 ```powershell
 npm install
-Copy-Item apps\api\.env.example apps\api\.env
-npm run db:up        # inicia PostgreSQL (puerto 5433)
 npm run dev:api      # API en http://127.0.0.1:3000/api/health
 ```
 
@@ -36,13 +51,12 @@ En otra ventana de PowerShell:
 npm run dev:web      # web en http://localhost:5173
 ```
 
-La web debe mostrar "API y base de datos funcionando". Si apagas Docker, mostrará que PostgreSQL no responde.
+La web debe mostrar "API y base de datos funcionando". Si detienes PostgreSQL, mostrará que no responde.
 
 ## Pruebas
 
 ```powershell
-npm run db:up
-npm test             # API (necesita PostgreSQL) y web
+npm test             # API (necesita PostgreSQL y apps\api\.env) y web
 ```
 
 ## Android
@@ -57,4 +71,4 @@ GitHub Actions compila el APK en cada subida (pestaña *Actions*, artefacto `mot
 ## Seguridad del repositorio
 
 El repositorio es público. `apps/api/.env` y las claves de firma están en `.gitignore`; no subas contraseñas reales.
-La contraseña de `docker-compose.yml` es solo para desarrollo local y la base escucha únicamente en `127.0.0.1`.
+La contraseña de `docker-compose.yml` es solo para desarrollo local y esa base escucha únicamente en `127.0.0.1`.
