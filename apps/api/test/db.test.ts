@@ -11,7 +11,7 @@ describe('migraciones', () => {
 
   it('quedan registradas al arrancar', async () => {
     const { rows } = await api.sql('SELECT name FROM schema_migrations ORDER BY name');
-    assert.deepEqual(rows.map((r) => r.name), ['001_cuentas_y_motos.sql']);
+    assert.deepEqual(rows.map((r) => r.name), ['001_cuentas_y_motos.sql', '002_kilometraje_actual.sql']);
   });
 
   it('ejecutarlas otra vez no aplica nada', async () => {

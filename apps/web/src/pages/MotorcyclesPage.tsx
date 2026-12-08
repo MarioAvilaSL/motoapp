@@ -22,6 +22,7 @@ function MotorcycleCard({ moto, onDelete }: { moto: Motorcycle; onDelete(): void
       </div>
       <p className="suave">{describe(moto)}</p>
       <dl className="datos">
+        <div><dt>Km actual</dt><dd>{kmFormat.format(moto.currentKm)} km</dd></div>
         <div><dt>Km inicial</dt><dd>{kmFormat.format(moto.initialKm)} km</dd></div>
         {moto.recommendedOil && <div><dt>Aceite</dt><dd>{moto.recommendedOil}</dd></div>}
         {moto.oilCapacityL !== null && <div><dt>Capacidad</dt><dd>{kmFormat.format(moto.oilCapacityL)} L</dd></div>}

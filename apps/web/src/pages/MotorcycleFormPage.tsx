@@ -93,8 +93,13 @@ function MotorcycleFormView({ moto }: ViewProps) {
 
       <fieldset>
         <legend>Kilometraje y aceite</legend>
-        <TextField label="Kilometraje inicial (km)" required inputMode="decimal" value={form.initialKm}
-          onChange={set('initialKm')} error={errors.initialKm} hint="Lo que marcaba el odómetro al comprarla" />
+        <div className="dos-columnas">
+          <TextField label="Kilometraje inicial (km)" required inputMode="decimal" value={form.initialKm}
+            onChange={set('initialKm')} error={errors.initialKm} hint="Lo que marcaba el odómetro al comprarla" />
+          <TextField label="Kilometraje actual (km)" inputMode="decimal" value={form.currentKm}
+            onChange={set('currentKm')} error={errors.currentKm}
+            hint="Si lo dejas vacío, es igual al inicial. Nunca puede bajar" />
+        </div>
         <div className="dos-columnas">
           <TextField label="Aceite recomendado" maxLength={80} value={form.recommendedOil} onChange={set('recommendedOil')}
             error={errors.recommendedOil} hint="Ej.: 10W-40 semisintético" />

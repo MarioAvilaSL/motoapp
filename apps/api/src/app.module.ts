@@ -10,9 +10,11 @@ import { DatabaseService } from './database.service.js';
 import { HealthController } from './health/health.controller.js';
 import { MotorcyclesController } from './motorcycles/motorcycles.controller.js';
 import { MotorcyclesService } from './motorcycles/motorcycles.service.js';
+import { SyncController } from './sync/sync.controller.js';
+import { SyncService } from './sync/sync.service.js';
 
 @Module({
-  controllers: [HealthController, AuthController, MotorcyclesController],
+  controllers: [HealthController, AuthController, MotorcyclesController, SyncController],
   providers: [
     { provide: CONFIG, useFactory: () => loadConfig() },
     DatabaseService,
@@ -22,6 +24,7 @@ import { MotorcyclesService } from './motorcycles/motorcycles.service.js';
     AuthService,
     AuthGuard,
     MotorcyclesService,
+    SyncService,
   ],
 })
 export class AppModule {}

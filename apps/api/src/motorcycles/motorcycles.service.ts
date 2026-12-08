@@ -1,9 +1,9 @@
-import { ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { DatabaseService, type Queryable } from '../database.service.js';
 import type { CreateMotorcycle, UpdateMotorcycle } from './motorcycles.schema.js';
 
 /** Campo de la API -> columna de la base. Solo estos campos se pueden escribir. */
-const COLUMNS = {
+export const COLUMNS = {
   name: 'name',
   vehicleType: 'vehicle_type',
   brand: 'brand',
@@ -13,13 +13,14 @@ const COLUMNS = {
   plate: 'plate',
   acquiredOn: 'acquired_on',
   initialKm: 'initial_km',
+  currentKm: 'current_km',
   recommendedOil: 'recommended_oil',
   oilCapacityL: 'oil_capacity_l',
   notes: 'notes',
 } as const;
 
-const SELECT = `id, name, vehicle_type AS "vehicleType", brand, model, year, engine_cc AS "engineCc", plate,
-  acquired_on AS "acquiredOn", initial_km AS "initialKm", recommended_oil AS "recommendedOil",
+export const SELECT = `id, name, vehicle_type AS "vehicleType", brand, model, year, engine_cc AS "engineCc", plate,
+  acquired_on AS "acquiredOn", initial_km AS "initialKm", current_km AS "currentKm", recommended_oil AS "recommendedOil",
   oil_capacity_l AS "oilCapacityL", notes, version, created_at AS "createdAt", updated_at AS "updatedAt"`;
 
 export interface Motorcycle {
@@ -33,6 +34,7 @@ export interface Motorcycle {
   plate: string | null;
   acquiredOn: string | null;
   initialKm: number;
+  currentKm: number;
   recommendedOil: string | null;
   oilCapacityL: number | null;
   notes: string | null;
@@ -42,6 +44,13 @@ export interface Motorcycle {
 }
 
 type Fields = Partial<Record<keyof typeof COLUMNS, unknown>>;
+
+const kmError = (message: string) =>
+  new BadRequestException({
+    code: 'validation_error',
+    message: 'Datos inválidos',
+    errors: [{ field: 'currentKm', message }],
+  });
 
 const notFound = () => new NotFoundException({ code: 'not_found', message: 'Motocicleta no encontrada.' });
 
@@ -69,9 +78,13 @@ export class MotorcyclesService {
   create(userId: string, input: CreateMotorcycle): Promise<Motorcycle> {
     return this.write(async (db) => {
       const seq = await this.nextSeq(db, userId);
-      const entries = Object.entries(COLUMNS).filter(([key]) => (input as Fields)[key as keyof Fields] !== undefined);
+      const initial = input.initialKm ?? 0;
+      const current = input.currentKm ?? initial;
+      if (current < initial) throw kmError('El kilometraje actual no puede ser menor que el inicial.');
+      const data: Fields = { ...input, currentKm: current };
+      const entries = Object.entries(COLUMNS).filter(([key]) => data[key as keyof Fields] !== undefined);
       const columns = ['user_id', 'server_seq', ...entries.map(([, column]) => column)];
-      const values = [userId, seq, ...entries.map(([key]) => (input as Fields)[key as keyof Fields])];
+      const values = [userId, seq, ...entries.map(([key]) => data[key as keyof Fields])];
       const { rows } = await db.query<Motorcycle>(
         `INSERT INTO motorcycles (${columns.join(', ')})
          VALUES (${values.map((_, i) => `$${i + 1}`).join(', ')}) RETURNING ${SELECT}`,
@@ -86,6 +99,17 @@ export class MotorcyclesService {
     const { version, ...changes } = input;
     return this.write(async (db) => {
       const seq = await this.nextSeq(db, userId);
+      const before = await db.query<{ initial_km: number; current_km: number }>(
+        'SELECT initial_km, current_km FROM motorcycles WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL FOR UPDATE',
+        [id, userId],
+      );
+      if (!before.rows[0]) throw notFound();
+      const stored = before.rows[0];
+      if (changes.currentKm !== undefined && changes.currentKm < stored.current_km) {
+        throw kmError(`El kilometraje no puede retroceder (actual: ${stored.current_km}).`);
+      }
+      // El actual nunca baja de lo ya registrado ni del inicial nuevo.
+      (changes as Fields).currentKm = Math.max(stored.current_km, changes.currentKm ?? 0, changes.initialKm ?? 0);
       const entries = Object.entries(COLUMNS).filter(([key]) => (changes as Fields)[key as keyof Fields] !== undefined);
       const values: unknown[] = entries.map(([key]) => (changes as Fields)[key as keyof Fields]);
       const sets = entries.map(([, column], i) => `${column} = $${i + 1}`);

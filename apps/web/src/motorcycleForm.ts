@@ -10,6 +10,7 @@ export interface MotorcycleForm {
   plate: string;
   acquiredOn: string;
   initialKm: string;
+  currentKm: string;
   recommendedOil: string;
   oilCapacityL: string;
   notes: string;
@@ -26,6 +27,7 @@ export const emptyForm: MotorcycleForm = {
   plate: '',
   acquiredOn: '',
   initialKm: '0',
+  currentKm: '',
   recommendedOil: '',
   oilCapacityL: '',
   notes: '',
@@ -43,6 +45,7 @@ export function fromMotorcycle(moto: Motorcycle): MotorcycleForm {
     plate: text(moto.plate),
     acquiredOn: text(moto.acquiredOn),
     initialKm: text(moto.initialKm),
+    currentKm: text(moto.currentKm),
     recommendedOil: text(moto.recommendedOil),
     oilCapacityL: text(moto.oilCapacityL),
     notes: text(moto.notes),
@@ -67,15 +70,21 @@ export function validate(form: MotorcycleForm): FormErrors {
   required('brand', 'La marca', 60);
   required('model', 'El modelo', 60);
 
-  const number = (key: 'year' | 'engineCc' | 'initialKm' | 'oilCapacityL', test: (n: number) => boolean, message: string) => {
+  const number = (key: 'year' | 'engineCc' | 'initialKm' | 'currentKm' | 'oilCapacityL', test: (n: number) => boolean, message: string) => {
     const n = parseNumber(form[key]);
     if (n !== null && (Number.isNaN(n) || !test(n))) errors[key] = message;
   };
   number('year', (n) => Number.isInteger(n) && n >= 1885 && n <= 2100, 'Año entre 1885 y 2100');
   number('engineCc', (n) => Number.isInteger(n) && n >= 1 && n <= 10000, 'Cilindraje entre 1 y 10000 cc');
   number('initialKm', (n) => n >= 0 && n <= 9_999_999, 'Kilometraje entre 0 y 9 999 999');
+  number('currentKm', (n) => n >= 0 && n <= 9_999_999, 'Kilometraje entre 0 y 9 999 999');
   number('oilCapacityL', (n) => n > 0 && n <= 99, 'Capacidad entre 0 y 99 litros');
   if (empty(form.initialKm)) errors.initialKm = 'Indica el kilometraje inicial (0 si es nueva)';
+  const initial = parseNumber(form.initialKm);
+  const current = parseNumber(form.currentKm);
+  if (!errors.currentKm && !errors.initialKm && initial !== null && current !== null && current < initial) {
+    errors.currentKm = 'No puede ser menor que el kilometraje inicial';
+  }
   if (form.plate.trim().length > 20) errors.plate = 'Máximo 20 caracteres';
   if (form.recommendedOil.trim().length > 80) errors.recommendedOil = 'Máximo 80 caracteres';
   if (form.notes.trim().length > 2000) errors.notes = 'Máximo 2000 caracteres';
@@ -94,6 +103,8 @@ export function toPayload(form: MotorcycleForm): MotorcyclePayload {
     plate: orNull(form.plate),
     acquiredOn: orNull(form.acquiredOn),
     initialKm: parseNumber(form.initialKm) ?? 0,
+    // Vacío (moto nueva) = igual al inicial.
+    currentKm: parseNumber(form.currentKm) ?? parseNumber(form.initialKm) ?? 0,
     recommendedOil: orNull(form.recommendedOil),
     oilCapacityL: parseNumber(form.oilCapacityL),
     notes: orNull(form.notes),

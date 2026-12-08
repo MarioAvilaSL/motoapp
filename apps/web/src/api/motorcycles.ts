@@ -11,6 +11,7 @@ export interface Motorcycle {
   plate: string | null;
   acquiredOn: string | null;
   initialKm: number;
+  currentKm: number;
   recommendedOil: string | null;
   oilCapacityL: number | null;
   notes: string | null;

@@ -15,6 +15,7 @@ const fields = {
   plate: z.string().trim().toUpperCase().max(20).transform((value) => (value === '' ? null : value)).nullable(),
   acquiredOn: z.iso.date().nullable(),
   initialKm: z.number().min(0).max(9_999_999),
+  currentKm: z.number().min(0).max(9_999_999),
   recommendedOil: optionalText(80),
   oilCapacityL: z.number().positive().max(99).nullable(),
   notes: optionalText(2000),
@@ -30,6 +31,7 @@ const optionalFields = {
   plate: fields.plate.optional(),
   acquiredOn: fields.acquiredOn.optional(),
   initialKm: fields.initialKm.optional(),
+  currentKm: fields.currentKm.optional(),
   recommendedOil: fields.recommendedOil.optional(),
   oilCapacityL: fields.oilCapacityL.optional(),
   notes: fields.notes.optional(),
@@ -41,6 +43,9 @@ export const createMotorcycleSchema = z.strictObject({
   brand: fields.brand,
   model: fields.model,
 });
+
+/** Campos que una operación de sincronización puede traer (todos opcionales; el servidor valida lo que falte). */
+export const syncChangesSchema = z.strictObject({ ...optionalFields });
 
 export const updateMotorcycleSchema = z
   .strictObject({ ...optionalFields, version: z.number().int().min(1) })
