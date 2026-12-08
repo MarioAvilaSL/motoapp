@@ -8,11 +8,14 @@ class AceiteRepository(private val dao: AceiteDao) {
 
     fun observarTodos(): Flow<List<AceiteEntity>> = dao.observarTodos()
 
-    suspend fun registrar(aceite: AceiteEntity): Long = dao.insertar(aceite)
+    suspend fun registrar(aceite: AceiteEntity): String {
+        dao.insertar(aceite)
+        return aceite.id
+    }
 
     suspend fun actualizar(aceite: AceiteEntity) = dao.actualizar(aceite)
 
     suspend fun eliminar(aceite: AceiteEntity) = dao.eliminar(aceite)
 
-    suspend fun obtenerPorId(id: Long): AceiteEntity? = dao.obtenerPorId(id)
+    suspend fun obtenerPorId(id: String): AceiteEntity? = dao.obtenerPorId(id)
 }

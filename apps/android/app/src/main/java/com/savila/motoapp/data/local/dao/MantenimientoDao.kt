@@ -21,14 +21,14 @@ interface MantenimientoDao {
     suspend fun eliminar(mantenimiento: MantenimientoEntity)
 
     @Query("SELECT * FROM mantenimientos WHERE vehiculoId = :vehiculoId ORDER BY fecha DESC")
-    fun observarPorVehiculo(vehiculoId: Long): Flow<List<MantenimientoEntity>>
+    fun observarPorVehiculo(vehiculoId: String): Flow<List<MantenimientoEntity>>
 
     @Query("SELECT * FROM mantenimientos WHERE vehiculoId = :vehiculoId ORDER BY fecha DESC LIMIT 1")
-    fun observarUltimo(vehiculoId: Long): Flow<MantenimientoEntity?>
+    fun observarUltimo(vehiculoId: String): Flow<MantenimientoEntity?>
 
     @Query("SELECT * FROM mantenimientos WHERE id = :id")
-    suspend fun obtenerPorId(id: Long): MantenimientoEntity?
+    suspend fun obtenerPorId(id: String): MantenimientoEntity?
 
     @Query("SELECT COUNT(*) FROM mantenimientos WHERE vehiculoId = :vehiculoId")
-    suspend fun contarPorVehiculo(vehiculoId: Long): Int
+    suspend fun contarPorVehiculo(vehiculoId: String): Int
 }

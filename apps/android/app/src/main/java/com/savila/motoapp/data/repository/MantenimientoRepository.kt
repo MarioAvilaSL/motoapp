@@ -9,27 +9,27 @@ class MantenimientoRepository(
     private val vehiculoRepository: VehiculoRepository
 ) {
 
-    fun observarPorVehiculo(vehiculoId: Long): Flow<List<MantenimientoEntity>> =
+    fun observarPorVehiculo(vehiculoId: String): Flow<List<MantenimientoEntity>> =
         dao.observarPorVehiculo(vehiculoId)
 
-    fun observarUltimo(vehiculoId: Long): Flow<MantenimientoEntity?> =
+    fun observarUltimo(vehiculoId: String): Flow<MantenimientoEntity?> =
         dao.observarUltimo(vehiculoId)
 
-    suspend fun contarPorVehiculo(vehiculoId: Long): Int = dao.contarPorVehiculo(vehiculoId)
+    suspend fun contarPorVehiculo(vehiculoId: String): Int = dao.contarPorVehiculo(vehiculoId)
 
     /**
      * Registra un mantenimiento (RF06) y, si el kilometraje reportado es mayor
      * al actual del vehículo, actualiza también el kilometraje del vehículo (RNF11).
      */
-    suspend fun registrar(mantenimiento: MantenimientoEntity): Long {
-        val id = dao.insertar(mantenimiento)
+    suspend fun registrar(mantenimiento: MantenimientoEntity): String {
+        dao.insertar(mantenimiento)
         vehiculoRepository.actualizarKilometraje(mantenimiento.vehiculoId, mantenimiento.kilometraje)
-        return id
+        return mantenimiento.id
     }
 
     suspend fun actualizar(mantenimiento: MantenimientoEntity) = dao.actualizar(mantenimiento)
 
     suspend fun eliminar(mantenimiento: MantenimientoEntity) = dao.eliminar(mantenimiento)
 
-    suspend fun obtenerPorId(id: Long): MantenimientoEntity? = dao.obtenerPorId(id)
+    suspend fun obtenerPorId(id: String): MantenimientoEntity? = dao.obtenerPorId(id)
 }

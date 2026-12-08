@@ -142,7 +142,7 @@ fun AppNavGraph() {
                             viewModel = vehiculoViewModel,
                             onAgregarVehiculo = {
                                 vehiculoViewModel.limpiarFormulario()
-                                navController.navigate("$RUTA_VEHICULO_FORM?vehiculoId=-1")
+                                navController.navigate(RUTA_VEHICULO_FORM)
                             },
                             onEditarVehiculo = { vehiculo ->
                                 vehiculoViewModel.cargarParaEditar(vehiculo)
@@ -156,14 +156,14 @@ fun AppNavGraph() {
             composable(
                 route = RUTA_VEHICULO_FORM_CON_ID,
                 arguments = listOf(navArgument("vehiculoId") {
-                    type = NavType.LongType
-                    defaultValue = -1L
+                    type = NavType.StringType
+                    defaultValue = ""
                 })
             ) { entry ->
-                val vehiculoId = entry.arguments?.getLong("vehiculoId") ?: -1L
+                val vehiculoId = entry.arguments?.getString("vehiculoId").orEmpty()
                 VehiculoFormScreen(
                     viewModel = vehiculoViewModel,
-                    esEdicion = vehiculoId != -1L,
+                    esEdicion = vehiculoId.isNotEmpty(),
                     onVolver = { navController.popBackStack() }
                 )
             }

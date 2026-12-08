@@ -2,6 +2,7 @@ package com.savila.motoapp.data.local.entity
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import java.util.UUID
 
 enum class TipoAceite {
     MINERAL,
@@ -11,8 +12,8 @@ enum class TipoAceite {
 
 @Entity(tableName = "aceites")
 data class AceiteEntity(
-    @PrimaryKey(autoGenerate = true)
-    val id: Long = 0,
+    @PrimaryKey
+    val id: String = UUID.randomUUID().toString(),
     val tipo: TipoAceite,
     val marca: String,
     val viscosidad: String // ej. "5W30", "10W40"

@@ -159,8 +159,8 @@ fun MantenimientoFormScreen(
 @Composable
 private fun AceiteSelector(
     aceites: List<AceiteEntity>,
-    seleccionadoId: Long?,
-    onSeleccionar: (Long?) -> Unit
+    seleccionadoId: String?,
+    onSeleccionar: (String?) -> Unit
 ) {
     var expandido by remember { mutableStateOf(false) }
     val seleccionado = aceites.firstOrNull { it.id == seleccionadoId }

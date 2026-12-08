@@ -194,7 +194,7 @@ private fun VehiculoCard(
                     }
                 }
                 Text(
-                    "${vehiculo.marca} ${vehiculo.modelo} (${vehiculo.anio})",
+                    listOfNotNull(vehiculo.marca, vehiculo.modelo, vehiculo.anio?.let { "($it)" }).joinToString(" "),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Text(

@@ -99,9 +99,25 @@ fun VehiculoFormScreen(
             androidx.compose.foundation.layout.Spacer(Modifier.padding(6.dp))
 
             OutlinedTextField(
+                value = estado.cilindrada,
+                onValueChange = { valor -> viewModel.actualizarCampo { it.copy(cilindrada = valor) } },
+                label = { Text("Cilindrada (cc, opcional)") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            androidx.compose.foundation.layout.Spacer(Modifier.padding(6.dp))
+
+            OutlinedTextField(
                 value = estado.placa,
                 onValueChange = { valor -> viewModel.actualizarCampo { it.copy(placa = valor) } },
                 label = { Text("Placa (opcional)") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            androidx.compose.foundation.layout.Spacer(Modifier.padding(6.dp))
+
+            OutlinedTextField(
+                value = estado.fechaAdquisicion,
+                onValueChange = { valor -> viewModel.actualizarCampo { it.copy(fechaAdquisicion = valor) } },
+                label = { Text("Fecha de adquisición (AAAA-MM-DD, opcional)") },
                 modifier = Modifier.fillMaxWidth()
             )
             androidx.compose.foundation.layout.Spacer(Modifier.padding(6.dp))
@@ -115,6 +131,31 @@ fun VehiculoFormScreen(
                 enabled = !esEdicion, // el km actual se gestiona luego vía viajes/mantenimientos
                 modifier = Modifier.fillMaxWidth()
             )
+            androidx.compose.foundation.layout.Spacer(Modifier.padding(6.dp))
+
+            OutlinedTextField(
+                value = estado.aceiteRecomendado,
+                onValueChange = { valor -> viewModel.actualizarCampo { it.copy(aceiteRecomendado = valor) } },
+                label = { Text("Aceite recomendado (opcional)") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            androidx.compose.foundation.layout.Spacer(Modifier.padding(6.dp))
+
+            OutlinedTextField(
+                value = estado.capacidadAceiteL,
+                onValueChange = { valor -> viewModel.actualizarCampo { it.copy(capacidadAceiteL = valor) } },
+                label = { Text("Capacidad de aceite en litros (opcional)") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            androidx.compose.foundation.layout.Spacer(Modifier.padding(6.dp))
+
+            OutlinedTextField(
+                value = estado.notas,
+                onValueChange = { valor -> viewModel.actualizarCampo { it.copy(notas = valor) } },
+                label = { Text("Notas (opcional)") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            androidx.compose.foundation.layout.Spacer(Modifier.padding(6.dp))
 
             estado.error?.let {
                 Text(

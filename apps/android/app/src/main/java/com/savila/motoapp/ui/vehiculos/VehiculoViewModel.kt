@@ -15,14 +15,19 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class VehiculoFormState(
-    val id: Long? = null,
+    val id: String? = null,
     val nombre: String = "",
-    val tipo: TipoVehiculo = TipoVehiculo.AUTOMOVIL,
+    val tipo: TipoVehiculo = TipoVehiculo.MOTOCICLETA,
     val marca: String = "",
     val modelo: String = "",
     val anio: String = "",
+    val cilindrada: String = "",
     val placa: String = "",
+    val fechaAdquisicion: String = "",
     val kilometrajeInicial: String = "",
+    val aceiteRecomendado: String = "",
+    val capacidadAceiteL: String = "",
+    val notas: String = "",
     val error: String? = null
 )
 
@@ -34,7 +39,7 @@ class VehiculoViewModel(
     val vehiculos: StateFlow<List<VehiculoEntity>> = repository.observarTodos()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val vehiculoActivoId: StateFlow<Long?> = configuracionRepository.vehiculoActivoId
+    val vehiculoActivoId: StateFlow<String?> = configuracionRepository.vehiculoActivoId
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     var formState by mutableStateOf(VehiculoFormState())
@@ -47,9 +52,14 @@ class VehiculoViewModel(
             tipo = vehiculo.tipo,
             marca = vehiculo.marca,
             modelo = vehiculo.modelo,
-            anio = vehiculo.anio.toString(),
+            anio = vehiculo.anio?.toString() ?: "",
+            cilindrada = vehiculo.cilindrada?.toString() ?: "",
             placa = vehiculo.placa ?: "",
-            kilometrajeInicial = vehiculo.kilometrajeInicial.toString()
+            fechaAdquisicion = vehiculo.fechaAdquisicion ?: "",
+            kilometrajeInicial = vehiculo.kilometrajeInicial.toString(),
+            aceiteRecomendado = vehiculo.aceiteRecomendado ?: "",
+            capacidadAceiteL = vehiculo.capacidadAceiteL?.toString() ?: "",
+            notas = vehiculo.notas ?: ""
         )
     }
 
@@ -64,15 +74,30 @@ class VehiculoViewModel(
     /** RF01/RF02: valida y guarda (inserta o actualiza) un vehículo. */
     fun guardar(alTerminar: () -> Unit) {
         val estado = formState
-        val anio = estado.anio.toIntOrNull()
+        val anio = estado.anio.trim().toIntOrNull()
+        val cilindrada = estado.cilindrada.trim().toIntOrNull()
+        val capacidad = estado.capacidadAceiteL.trim().replace(',', '.').toDoubleOrNull()
         val kmInicial = estado.kilometrajeInicial.toDoubleOrNull()
+        val fecha = estado.fechaAdquisicion.trim()
 
         if (estado.nombre.isBlank() || estado.marca.isBlank() || estado.modelo.isBlank()) {
             formState = estado.copy(error = "Nombre, marca y modelo son obligatorios")
             return
         }
-        if (anio == null || anio < 1950 || anio > 2100) {
+        if (estado.anio.isNotBlank() && (anio == null || anio < 1885 || anio > 2100)) {
             formState = estado.copy(error = "Año inválido")
+            return
+        }
+        if (estado.cilindrada.isNotBlank() && (cilindrada == null || cilindrada < 1 || cilindrada > 10000)) {
+            formState = estado.copy(error = "Cilindrada inválida (entre 1 y 10000 cc)")
+            return
+        }
+        if (estado.capacidadAceiteL.isNotBlank() && (capacidad == null || capacidad <= 0 || capacidad > 99)) {
+            formState = estado.copy(error = "Capacidad de aceite inválida (entre 0 y 99 L)")
+            return
+        }
+        if (fecha.isNotEmpty() && !esFechaValida(fecha)) {
+            formState = estado.copy(error = "La fecha debe tener el formato AAAA-MM-DD")
             return
         }
         if (kmInicial == null || kmInicial < 0) {
@@ -89,9 +114,14 @@ class VehiculoViewModel(
                         marca = estado.marca,
                         modelo = estado.modelo,
                         anio = anio,
-                        placa = estado.placa.ifBlank { null },
+                        cilindrada = cilindrada,
+                        placa = placaNormalizada(estado.placa),
+                        fechaAdquisicion = fecha.ifEmpty { null },
                         kilometrajeInicial = kmInicial,
-                        kilometrajeActual = kmInicial
+                        kilometrajeActual = kmInicial,
+                        aceiteRecomendado = estado.aceiteRecomendado.trim().ifEmpty { null },
+                        capacidadAceiteL = capacidad,
+                        notas = estado.notas.trim().ifEmpty { null }
                     )
                 )
                 // Si es el primer vehículo, lo marcamos como activo automáticamente (RF05)
@@ -108,7 +138,12 @@ class VehiculoViewModel(
                             marca = estado.marca,
                             modelo = estado.modelo,
                             anio = anio,
-                            placa = estado.placa.ifBlank { null }
+                            cilindrada = cilindrada,
+                            placa = placaNormalizada(estado.placa),
+                            fechaAdquisicion = fecha.ifEmpty { null },
+                            aceiteRecomendado = estado.aceiteRecomendado.trim().ifEmpty { null },
+                            capacidadAceiteL = capacidad,
+                            notas = estado.notas.trim().ifEmpty { null }
                         )
                     )
                 }
@@ -136,4 +171,15 @@ class VehiculoViewModel(
             configuracionRepository.setVehiculoActivo(vehiculo.id)
         }
     }
+
+    // La API guarda la placa en mayúsculas; igualarla aquí evita cambios "fantasma" al sincronizar.
+    private fun placaNormalizada(texto: String): String? = texto.trim().uppercase().ifEmpty { null }
+
+    private fun esFechaValida(texto: String): Boolean =
+        try {
+            java.time.LocalDate.parse(texto)
+            true
+        } catch (e: java.time.format.DateTimeParseException) {
+            false
+        }
 }

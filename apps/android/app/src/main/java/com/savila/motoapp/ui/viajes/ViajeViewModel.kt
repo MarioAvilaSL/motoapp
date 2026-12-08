@@ -25,7 +25,7 @@ class ViajeViewModel(
 
     val tracker = LocationTracker(appContext)
 
-    val vehiculoActivoId: StateFlow<Long?> = configuracionRepository.vehiculoActivoId
+    val vehiculoActivoId: StateFlow<String?> = configuracionRepository.vehiculoActivoId
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
@@ -36,7 +36,7 @@ class ViajeViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    var viajeActivoId by mutableStateOf<Long?>(null)
+    var viajeActivoId by mutableStateOf<String?>(null)
         private set
 
     var mensaje by mutableStateOf<String?>(null)

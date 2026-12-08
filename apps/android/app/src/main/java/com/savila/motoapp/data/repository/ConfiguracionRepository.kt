@@ -2,7 +2,7 @@ package com.savila.motoapp.data.repository
 
 import android.content.Context
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -13,15 +13,16 @@ private val Context.dataStore by preferencesDataStore(name = "configuracion")
 class ConfiguracionRepository(private val context: Context) {
 
     private object Keys {
-        val VEHICULO_ACTIVO_ID = longPreferencesKey("vehiculo_activo_id")
+        // Clave nueva: la anterior guardaba un número, y ahora el id es un UUID (texto).
+        val VEHICULO_ACTIVO_ID = stringPreferencesKey("vehiculo_activo_uuid")
         val KM_ENTRE_CAMBIOS = doublePreferencesKey("km_entre_cambios")
         val KM_AVISO_RECORDATORIO = doublePreferencesKey("km_aviso_recordatorio")
     }
 
     // RF05: vehículo actualmente seleccionado
-    val vehiculoActivoId: Flow<Long?> = context.dataStore.data.map { it[Keys.VEHICULO_ACTIVO_ID] }
+    val vehiculoActivoId: Flow<String?> = context.dataStore.data.map { it[Keys.VEHICULO_ACTIVO_ID] }
 
-    suspend fun setVehiculoActivo(id: Long) {
+    suspend fun setVehiculoActivo(id: String) {
         context.dataStore.edit { it[Keys.VEHICULO_ACTIVO_ID] = id }
     }
 

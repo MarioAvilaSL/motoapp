@@ -18,7 +18,7 @@ import java.io.File
  */
 object RespaldoHelper {
 
-    private const val NOMBRE_BD = "motoapp_db"
+    private const val NOMBRE_BD = AppDatabase.NOMBRE
 
     suspend fun exportar(context: Context, destino: Uri): Result<Unit> = withContext(Dispatchers.IO) {
         try {

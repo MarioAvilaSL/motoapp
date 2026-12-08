@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 data class MantenimientoFormState(
     val fecha: Long = System.currentTimeMillis(),
     val kilometraje: String = "",
-    val aceiteId: Long? = null,
+    val aceiteId: String? = null,
     val cantidadUtilizada: String = "",
     val filtroCambiado: Boolean = false,
     val observaciones: String = "",
@@ -38,7 +38,7 @@ class MantenimientoViewModel(
     configuracionRepository: ConfiguracionRepository
 ) : ViewModel() {
 
-    val vehiculoActivoId: StateFlow<Long?> = configuracionRepository.vehiculoActivoId
+    val vehiculoActivoId: StateFlow<String?> = configuracionRepository.vehiculoActivoId
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     @OptIn(ExperimentalCoroutinesApi::class)

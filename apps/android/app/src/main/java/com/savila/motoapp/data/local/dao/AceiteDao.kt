@@ -24,5 +24,5 @@ interface AceiteDao {
     fun observarTodos(): Flow<List<AceiteEntity>>
 
     @Query("SELECT * FROM aceites WHERE id = :id")
-    suspend fun obtenerPorId(id: Long): AceiteEntity?
+    suspend fun obtenerPorId(id: String): AceiteEntity?
 }

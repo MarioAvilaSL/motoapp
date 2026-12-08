@@ -4,6 +4,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import java.util.UUID
 
 enum class EstadoViaje {
     EN_CURSO,
@@ -23,9 +24,9 @@ enum class EstadoViaje {
     indices = [Index("vehiculoId")]
 )
 data class ViajeEntity(
-    @PrimaryKey(autoGenerate = true)
-    val id: Long = 0,
-    val vehiculoId: Long,
+    @PrimaryKey
+    val id: String = UUID.randomUUID().toString(),
+    val vehiculoId: String,
     val horaInicio: Long,
     val horaFin: Long? = null,
     val distanciaKm: Double = 0.0,

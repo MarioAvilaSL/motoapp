@@ -10,27 +10,28 @@ class ViajeRepository(
     private val vehiculoRepository: VehiculoRepository
 ) {
 
-    fun observarPorVehiculo(vehiculoId: Long): Flow<List<ViajeEntity>> =
+    fun observarPorVehiculo(vehiculoId: String): Flow<List<ViajeEntity>> =
         dao.observarPorVehiculo(vehiculoId)
 
-    suspend fun obtenerViajeActivo(vehiculoId: Long): ViajeEntity? =
+    suspend fun obtenerViajeActivo(vehiculoId: String): ViajeEntity? =
         dao.obtenerViajeActivo(vehiculoId)
 
     /** RF09: inicia un recorrido para el vehículo indicado. */
-    suspend fun iniciarViaje(vehiculoId: Long): Long {
+    suspend fun iniciarViaje(vehiculoId: String): String {
         val viaje = ViajeEntity(
             vehiculoId = vehiculoId,
             horaInicio = System.currentTimeMillis(),
             estado = EstadoViaje.EN_CURSO
         )
-        return dao.insertar(viaje)
+        dao.insertar(viaje)
+        return viaje.id
     }
 
     /**
      * RF10: finaliza el recorrido, guarda la distancia recorrida (medida por GPS)
      * y actualiza automáticamente el kilometraje total del vehículo.
      */
-    suspend fun finalizarViaje(viajeId: Long, distanciaKm: Double) {
+    suspend fun finalizarViaje(viajeId: String, distanciaKm: Double) {
         val viaje = dao.obtenerPorId(viajeId) ?: return
         val vehiculo = vehiculoRepository.obtenerPorId(viaje.vehiculoId) ?: return
 
@@ -49,7 +50,7 @@ class ViajeRepository(
      * RF11: registra un recorrido con la distancia ingresada manualmente,
      * como alternativa al seguimiento automático por GPS.
      */
-    suspend fun registrarViajeManual(vehiculoId: Long, distanciaKm: Double) {
+    suspend fun registrarViajeManual(vehiculoId: String, distanciaKm: Double) {
         val ahora = System.currentTimeMillis()
         val viaje = ViajeEntity(
             vehiculoId = vehiculoId,

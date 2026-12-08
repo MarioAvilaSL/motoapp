@@ -4,6 +4,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import java.util.UUID
 
 @Entity(
     tableName = "mantenimientos",
@@ -24,12 +25,12 @@ import androidx.room.PrimaryKey
     indices = [Index("vehiculoId"), Index("aceiteId")]
 )
 data class MantenimientoEntity(
-    @PrimaryKey(autoGenerate = true)
-    val id: Long = 0,
-    val vehiculoId: Long,
+    @PrimaryKey
+    val id: String = UUID.randomUUID().toString(),
+    val vehiculoId: String,
     val fecha: Long, // epoch millis
     val kilometraje: Double,
-    val aceiteId: Long? = null,
+    val aceiteId: String? = null,
     val cantidadUtilizada: Double, // litros
     val filtroCambiado: Boolean,
     val observaciones: String? = null,

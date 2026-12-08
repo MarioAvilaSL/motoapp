@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class AceiteFormState(
-    val id: Long? = null,
+    val id: String? = null,
     val tipo: TipoAceite = TipoAceite.SINTETICO,
     val marca: String = "",
     val viscosidad: String = "",
