@@ -3,7 +3,7 @@
 Gestión de motocicletas: mantenimientos, aceite y consumibles, kilometraje, viajes con GPS, recordatorios y gastos.
 App Android que funciona sin conexión, web y API con PostgreSQL, sincronizadas entre sí.
 
-Estado: **fase 1 (cuentas y motos en API y web)**. Plan en `docs/decisiones.md`; endpoints en `docs/api.md`.
+Estado: **fase 2 en curso**: la API ya sincroniza motos y lleva el odómetro (listo y probado); falta el lado Android. Fase 1: cuentas y motos en API y web. Plan en `docs/decisiones.md`; endpoints en `docs/api.md`; sincronización en `docs/sync.md`.
 
 | Carpeta | Contenido |
 | --- | --- |
