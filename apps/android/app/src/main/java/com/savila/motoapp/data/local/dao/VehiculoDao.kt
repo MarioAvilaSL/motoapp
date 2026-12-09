@@ -35,7 +35,8 @@ interface VehiculoDao {
     @Query("SELECT * FROM vehiculos WHERE id = :id")
     suspend fun obtenerPorId(id: String): VehiculoEntity?
 
-    @Query("SELECT * FROM vehiculos WHERE camposPendientes != '' OR eliminado = 1")
+    /** Lo que hay que enviar. Las motos que el servidor rechazó (errorSync) esperan a que el usuario las corrija. */
+    @Query("SELECT * FROM vehiculos WHERE (camposPendientes != '' OR eliminado = 1) AND errorSync IS NULL")
     suspend fun obtenerPendientes(): List<VehiculoEntity>
 
     /** Cantidad de motos con cambios sin enviar (para el indicador de la interfaz). */

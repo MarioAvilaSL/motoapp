@@ -10,6 +10,7 @@ import com.savila.motoapp.data.local.entity.VehiculoEntity
 import com.savila.motoapp.data.repository.ConfiguracionRepository
 import com.savila.motoapp.data.repository.VehiculoRepository
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -44,6 +45,19 @@ class VehiculoViewModel(
 
     var formState by mutableStateOf(VehiculoFormState())
         private set
+
+    init {
+        // Si no hay moto activa (o la activa desapareció, p. ej. se borró desde la web), se elige la primera.
+        // Así, tras sincronizar en un teléfono nuevo, la app ya muestra una moto.
+        viewModelScope.launch {
+            combine(repository.observarTodos(), configuracionRepository.vehiculoActivoId) { lista, activo -> lista to activo }
+                .collect { (lista, activo) ->
+                    if (lista.isNotEmpty() && lista.none { it.id == activo }) {
+                        configuracionRepository.setVehiculoActivo(lista.first().id)
+                    }
+                }
+        }
+    }
 
     fun cargarParaEditar(vehiculo: VehiculoEntity) {
         formState = VehiculoFormState(
@@ -109,10 +123,10 @@ class VehiculoViewModel(
             if (estado.id == null) {
                 val nuevoId = repository.registrar(
                     VehiculoEntity(
-                        nombre = estado.nombre,
+                        nombre = estado.nombre.trim(),
                         tipo = estado.tipo,
-                        marca = estado.marca,
-                        modelo = estado.modelo,
+                        marca = estado.marca.trim(),
+                        modelo = estado.modelo.trim(),
                         anio = anio,
                         cilindrada = cilindrada,
                         placa = placaNormalizada(estado.placa),
@@ -133,10 +147,10 @@ class VehiculoViewModel(
                 if (existente != null) {
                     repository.actualizar(
                         existente.copy(
-                            nombre = estado.nombre,
+                            nombre = estado.nombre.trim(),
                             tipo = estado.tipo,
-                            marca = estado.marca,
-                            modelo = estado.modelo,
+                            marca = estado.marca.trim(),
+                            modelo = estado.modelo.trim(),
                             anio = anio,
                             cilindrada = cilindrada,
                             placa = placaNormalizada(estado.placa),

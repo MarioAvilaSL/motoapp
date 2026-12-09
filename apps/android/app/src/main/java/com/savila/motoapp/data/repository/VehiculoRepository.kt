@@ -9,7 +9,10 @@ import kotlinx.coroutines.flow.Flow
  * Cada cambio local anota qué campos quedan pendientes de enviar (`camposPendientes`); el motor de
  * sincronización (`SyncRepository`) los envía cuando hay red. La app nunca espera al servidor.
  */
-class VehiculoRepository(private val dao: VehiculoDao) {
+class VehiculoRepository(
+    private val dao: VehiculoDao,
+    private val alCambiar: () -> Unit = {}
+) {
 
     fun observarTodos(): Flow<List<VehiculoEntity>> = dao.observarTodos()
 
@@ -26,6 +29,7 @@ class VehiculoRepository(private val dao: VehiculoDao) {
             errorSync = null
         )
         dao.insertar(nueva)
+        alCambiar()
         return nueva.id
     }
 
@@ -42,6 +46,7 @@ class VehiculoRepository(private val dao: VehiculoDao) {
                 errorSync = null
             )
         )
+        alCambiar()
     }
 
     /**
@@ -54,6 +59,7 @@ class VehiculoRepository(private val dao: VehiculoDao) {
             dao.eliminar(actual)
         } else {
             dao.actualizar(actual.copy(eliminado = true, errorSync = null))
+            alCambiar()
         }
     }
 

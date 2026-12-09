@@ -13,5 +13,6 @@ class MotoApp : Application() {
         super.onCreate()
         container = AppContainer(this)
         NotificationHelper.crearCanal(this)
+        container.syncScheduler.programarPeriodica()
     }
 }

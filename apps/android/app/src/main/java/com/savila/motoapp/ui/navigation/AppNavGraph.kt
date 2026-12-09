@@ -35,6 +35,7 @@ import com.savila.motoapp.data.local.entity.VehiculoEntity
 import com.savila.motoapp.di.GenericViewModelFactory
 import com.savila.motoapp.ui.aceites.AceiteScreen
 import com.savila.motoapp.ui.configuracion.ConfiguracionScreen
+import com.savila.motoapp.ui.cuenta.CuentaScreen
 import com.savila.motoapp.ui.dashboard.DashboardScreen
 import com.savila.motoapp.ui.estadisticas.EstadisticasScreen
 import com.savila.motoapp.ui.mantenimiento.MantenimientoFormScreen
@@ -50,6 +51,7 @@ private const val RUTA_PRINCIPAL = "main"
 private const val RUTA_MANTENIMIENTO_FORM = "mantenimiento_form"
 private const val RUTA_CONFIGURACION = "configuracion"
 private const val RUTA_ACEITES = "aceites"
+private const val RUTA_CUENTA = "cuenta"
 
 // Duración corta y consistente para todas las transiciones (RNF05: fluidez, sensación "iOS-like")
 private const val DURACION_TRANSICION_MS = 260
@@ -178,8 +180,12 @@ fun AppNavGraph() {
             composable(RUTA_CONFIGURACION) {
                 ConfiguracionScreen(
                     onVolver = { navController.popBackStack() },
-                    onAbrirCatalogoAceites = { navController.navigate(RUTA_ACEITES) }
+                    onAbrirCatalogoAceites = { navController.navigate(RUTA_ACEITES) },
+                    onAbrirCuenta = { navController.navigate(RUTA_CUENTA) }
                 )
+            }
+            composable(RUTA_CUENTA) {
+                CuentaScreen(onVolver = { navController.popBackStack() })
             }
             composable(RUTA_ACEITES) {
                 AceiteScreen(onVolver = { navController.popBackStack() })

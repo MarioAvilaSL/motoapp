@@ -202,6 +202,20 @@ private fun VehiculoCard(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
+                // Indicador de sincronización: un error del servidor o cambios que aún no se enviaron.
+                if (vehiculo.errorSync != null) {
+                    Text(
+                        "No se pudo sincronizar: ${vehiculo.errorSync}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                } else if (vehiculo.camposPendientes.isNotEmpty()) {
+                    Text(
+                        "Pendiente de sincronizar",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
             IconButton(onClick = onEditar) {
                 Icon(Icons.Filled.Edit, contentDescription = "Editar")

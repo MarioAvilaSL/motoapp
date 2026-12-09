@@ -74,6 +74,9 @@ dependencies {
 
     implementation(libs.datastore.preferences)
     implementation(libs.play.services.location)
+    implementation(libs.okhttp)
+    implementation(libs.serialization.json)
+    implementation(libs.work.runtime)
 
     testImplementation(libs.junit)
 }

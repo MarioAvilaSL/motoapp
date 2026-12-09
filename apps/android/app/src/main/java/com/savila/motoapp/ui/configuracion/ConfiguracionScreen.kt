@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material.icons.filled.NotificationsActive
@@ -49,7 +50,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun ConfiguracionScreen(
     onVolver: () -> Unit,
-    onAbrirCatalogoAceites: () -> Unit
+    onAbrirCatalogoAceites: () -> Unit,
+    onAbrirCuenta: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -160,6 +162,20 @@ fun ConfiguracionScreen(
                 },
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Guardar cambios") }
+
+            Divider()
+
+            SeccionTitulo(Icons.Filled.Sync, "Cuenta")
+            Card(modifier = Modifier.fillMaxWidth().clickable { onAbrirCuenta() }) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Filled.Sync, contentDescription = null, modifier = Modifier.padding(end = 12.dp))
+                    Text("Cuenta y sincronización", modifier = Modifier.weight(1f))
+                    Icon(Icons.Filled.ChevronRight, contentDescription = null)
+                }
+            }
 
             Divider()
 
