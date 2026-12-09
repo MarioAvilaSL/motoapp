@@ -25,9 +25,27 @@ El cliente envía solo los campos que cambió. El servidor los escribe sobre su 
 
 Se eligió así porque el uso es de una sola persona con dos dispositivos: los choques reales son raros y el "último gana" es lo que se espera. Si más adelante hiciera falta avisar al usuario, `merged` ya permite mostrarlo.
 
-## Pendiente (siguiente paso: Android)
-1. Room con UUID como clave, y columnas de estado de sincronización (`pendiente`, `versión del servidor`, `borrado`).
-2. Perfil de moto completo en Android (hoy tiene menos campos que la API) y odómetro.
-3. Inicio de sesión en la app y almacenamiento seguro del token.
-4. Cola de cambios pendientes, WorkManager con reintentos y indicador de "pendiente de sincronizar".
-5. Mantenimientos, aceites y viajes: se sincronizarán cuando existan en el servidor (cada uno con su tabla y la misma mecánica).
+## Lado Android (implementado)
+
+- **Room con UUID**: las cuatro tablas usan un UUID de texto como clave. La base pasó a la versión 2 y es un archivo nuevo (`motoapp_v2.db`); como no había datos que conservar, la anterior se borra. A partir de ahora, cada cambio de esquema llevará su `Migration`.
+- **Perfil de moto completo**: todos los campos de la API (cilindrada, fecha de adquisición, aceite recomendado, capacidad, notas) y el odómetro.
+- **Estado de sincronización en cada moto**: `versionServidor` (0 = nunca enviada), `camposPendientes` (qué campos cambiaron aquí), `eliminado` (borrada, esperando confirmación) y `errorSync` (motivo de un rechazo).
+- **Cambios locales**: cada guardado anota qué campos cambiaron y pide una sincronización; la app nunca espera al servidor. Una moto que el servidor nunca vio se borra de inmediato; una ya sincronizada se oculta y se borra al confirmarlo el servidor.
+- **Motor** (`SyncRepository`): envía lo pendiente en lotes de 50 y luego trae los cambios por cursor, página a página, guardando el cursor tras cada una. Una sola sincronización a la vez.
+- **Segundo plano** (WorkManager): se pide una al guardar y hay una periódica cada 15 minutos; solo corre con red y reintenta con espera creciente. Sin sesión no hace nada.
+- **Sesión**: el refresh token se cifra con una clave del Android Keystore (AES-GCM); el token de acceso vive solo en memoria y se renueva solo al recibir 401, con una sola renovación a la vez.
+- **Indicadores**: "Pendiente de sincronizar" o el motivo del rechazo en cada moto, y la pantalla *Configuración → Cuenta y sincronización* (estado, última vez, pendientes, sincronizar ahora).
+- **Una cuenta por teléfono**: si inicias sesión con otra cuenta distinta a la que ya sincronizó, la app lo rechaza para no mezclar datos.
+
+### Decisiones y límites
+| Decisión | A favor | En contra |
+|---|---|---|
+| Conexión `http` permitida (`usesCleartextTraffic`) | Funciona con tu PC en la red local sin certificados. | El tráfico (incluida la contraseña al iniciar sesión) va sin cifrar: solo para redes de confianza. Para usarlo fuera de casa hace falta HTTPS (fase de despliegue). |
+| Base nueva en vez de migrar | Cero riesgo de datos corruptos; no había nada que conservar. | Quien tuviera datos de la versión anterior los pierde (no es tu caso). |
+| Solo las motos se sincronizan por ahora | Se pudo probar de punta a punta con el servidor. | Aceites, mantenimientos y viajes siguen solo locales hasta que tengan su tabla en el servidor (siguientes fases). Si borras una moto sincronizada, su historial local se conserva hasta que el servidor confirme. |
+| Lectura-modificación-escritura sin transacción en las ediciones | Código simple. | Una edición hecha exactamente mientras llega una respuesta del servidor podría perder un campo (ventana de milisegundos, uso de una sola persona). |
+
+### Cómo se probó
+- API: 66 pruebas (incluye sincronización con concurrencia, reintentos, fusión y aislamiento entre usuarios).
+- Android, lógica pura (traducción de campos, fusión, JSON): 30 pruebas JUnit (`./gradlew testDebugUnitTest`).
+- Simulación de un teléfono contra la API real (Kotlin compilado con las mismas clases de la app): 14 escenarios de punta a punta. Pantallas, WorkManager y Keystore **solo se verifican en tu teléfono o emulador**.

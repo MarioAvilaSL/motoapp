@@ -11,6 +11,8 @@
 ## Cambios respecto al plan inicial
 
 - **Migraciones SQL propias en lugar de Prisma.** Ventajas: control total del SQL que necesita la sincronización (contador por usuario dentro de la transacción, índices parciales, borrado lógico); sin binarios que descargar; se pueden probar en este entorno. Desventajas: hay que escribir las consultas a mano, sin cliente generado. Se mantiene `pg` con consultas parametrizadas y Zod para validar.
+- **Sincronización por fusión de campos** (fase 2): el cliente envía solo los campos que cambió y el servidor los escribe sobre su estado; el kilometraje actual combina con el máximo. Pros y contras en `docs/sync.md`.
+- **Base de Room nueva con UUID** (fase 2) en lugar de migrar la anterior, porque no había datos que conservar.
 - **Registro controlado por `ALLOW_REGISTRATION`**, porque el repositorio es público y la API será de uso personal.
 
 ## Fases

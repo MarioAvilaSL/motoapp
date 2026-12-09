@@ -3,7 +3,7 @@
 Gestión de motocicletas: mantenimientos, aceite y consumibles, kilometraje, viajes con GPS, recordatorios y gastos.
 App Android que funciona sin conexión, web y API con PostgreSQL, sincronizadas entre sí.
 
-Estado: **fase 2 en curso**: la API ya sincroniza motos y lleva el odómetro (listo y probado); falta el lado Android. Fase 1: cuentas y motos en API y web. Plan en `docs/decisiones.md`; endpoints en `docs/api.md`; sincronización en `docs/sync.md`.
+Estado: **fase 2 completa**: sincronización bidireccional de motos entre la app Android (sin conexión) y la API/web, con odómetro. Fase 1: cuentas y motos en API y web. Plan en `docs/decisiones.md`; endpoints en `docs/api.md`; sincronización en `docs/sync.md`.
 
 | Carpeta | Contenido |
 | --- | --- |
@@ -88,3 +88,13 @@ GitHub Actions compila el APK en cada subida (pestaña *Actions*, artefacto `mot
 
 El repositorio es público. `apps/api/.env` y las claves de firma están en `.gitignore`; no subas contraseñas reales.
 La contraseña de `docker-compose.yml` es solo para desarrollo local y esa base escucha únicamente en `127.0.0.1`.
+
+## Usar la app Android con la API (fase 2)
+
+1. En `apps\api\.env` pon `HOST=0.0.0.0` para que el teléfono pueda llegar a la API, y reinicia `npm run dev:api`.
+2. Permite el puerto 3000 en el Firewall de Windows (red privada) cuando lo pregunte.
+3. Averigua la IP de tu PC con `ipconfig` (por ejemplo `192.168.1.10`). El teléfono debe estar en la misma red Wi-Fi.
+4. En la app: Perfil → ⚙ Configuración → **Cuenta y sincronización**. Escribe `http://192.168.1.10:3000` (en el emulador de Android Studio: `http://10.0.2.2:3000`), tu correo y contraseña, y pulsa *Crear cuenta* (o *Iniciar sesión* si ya la creaste en la web).
+5. Las motos se sincronizan solas. Crea una moto sin conexión, vuelve a conectarte y aparecerá en la web (y al revés).
+
+La conexión usa `http` sin cifrar: úsala solo en tu red de casa. Detalles y límites en `docs/sync.md`.
