@@ -3,7 +3,7 @@
 Gestión de motocicletas: mantenimientos, aceite y consumibles, kilometraje, viajes con GPS, recordatorios y gastos.
 App Android que funciona sin conexión, web y API con PostgreSQL, sincronizadas entre sí.
 
-Estado: **fase 3A completa** (mantenimiento en API y web; falta la parte Android, fase 3B). Fase 2: sincronización bidireccional de motos entre la app Android (sin conexión) y la API/web, con odómetro. Fase 1: cuentas y motos en API y web. Plan en `docs/decisiones.md`; endpoints en `docs/api.md`; sincronización en `docs/sync.md`.
+Estado: **fase 3 completa** (mantenimiento en API, web y Android). Fase 2: sincronización bidireccional de motos entre la app Android (sin conexión) y la API/web, con odómetro. Fase 1: cuentas y motos en API y web. Plan en `docs/decisiones.md`; endpoints en `docs/api.md`; sincronización en `docs/sync.md`.
 
 | Carpeta | Contenido |
 | --- | --- |

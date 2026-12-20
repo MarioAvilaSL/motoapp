@@ -33,13 +33,13 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.savila.motoapp.data.local.entity.VehiculoEntity
 import com.savila.motoapp.di.GenericViewModelFactory
-import com.savila.motoapp.ui.aceites.AceiteScreen
 import com.savila.motoapp.ui.configuracion.ConfiguracionScreen
 import com.savila.motoapp.ui.cuenta.CuentaScreen
 import com.savila.motoapp.ui.dashboard.DashboardScreen
 import com.savila.motoapp.ui.estadisticas.EstadisticasScreen
-import com.savila.motoapp.ui.mantenimiento.MantenimientoFormScreen
 import com.savila.motoapp.ui.mantenimiento.MantenimientoScreen
+import com.savila.motoapp.ui.mantenimiento.PlanFormScreen
+import com.savila.motoapp.ui.mantenimiento.RegistroFormScreen
 import com.savila.motoapp.ui.mantenimiento.MantenimientoViewModel
 import com.savila.motoapp.ui.vehiculos.PerfilScreen
 import com.savila.motoapp.ui.vehiculos.VehiculoFormScreen
@@ -48,9 +48,9 @@ import com.savila.motoapp.ui.viajes.ViajeScreen
 import kotlinx.coroutines.launch
 
 private const val RUTA_PRINCIPAL = "main"
-private const val RUTA_MANTENIMIENTO_FORM = "mantenimiento_form"
+private const val RUTA_PLAN_FORM = "plan_form"
+private const val RUTA_REGISTRO_FORM = "registro_form"
 private const val RUTA_CONFIGURACION = "configuracion"
-private const val RUTA_ACEITES = "aceites"
 private const val RUTA_CUENTA = "cuenta"
 
 // Duración corta y consistente para todas las transiciones (RNF05: fluidez, sensación "iOS-like")
@@ -72,7 +72,6 @@ fun AppNavGraph() {
             MantenimientoViewModel(
                 repository = container.mantenimientoRepository,
                 vehiculoRepository = container.vehiculoRepository,
-                aceiteRepository = container.aceiteRepository,
                 configuracionRepository = container.configuracionRepository
             )
         }
@@ -137,7 +136,22 @@ fun AppNavGraph() {
                         1 -> ViajeScreen()
                         2 -> MantenimientoScreen(
                             viewModel = mantenimientoViewModel,
-                            onAgregar = { navController.navigate(RUTA_MANTENIMIENTO_FORM) }
+                            onNuevoPlan = {
+                                mantenimientoViewModel.nuevoPlan()
+                                navController.navigate(RUTA_PLAN_FORM)
+                            },
+                            onEditarPlan = { plan ->
+                                mantenimientoViewModel.editarPlan(plan)
+                                navController.navigate(RUTA_PLAN_FORM)
+                            },
+                            onNuevoRegistro = { plan ->
+                                mantenimientoViewModel.nuevoRegistro(plan)
+                                navController.navigate(RUTA_REGISTRO_FORM)
+                            },
+                            onEditarRegistro = { registro ->
+                                mantenimientoViewModel.editarRegistro(registro)
+                                navController.navigate(RUTA_REGISTRO_FORM)
+                            }
                         )
                         3 -> EstadisticasScreen()
                         4 -> PerfilScreen(
@@ -169,26 +183,20 @@ fun AppNavGraph() {
                     onVolver = { navController.popBackStack() }
                 )
             }
-            composable(RUTA_MANTENIMIENTO_FORM) {
-                val kmActual by mantenimientoViewModel.kilometrajeActualVehiculo.collectAsState()
-                MantenimientoFormScreen(
-                    viewModel = mantenimientoViewModel,
-                    kilometrajeActualVehiculo = kmActual,
-                    onVolver = { navController.popBackStack() }
-                )
+            composable(RUTA_PLAN_FORM) {
+                PlanFormScreen(viewModel = mantenimientoViewModel, onVolver = { navController.popBackStack() })
+            }
+            composable(RUTA_REGISTRO_FORM) {
+                RegistroFormScreen(viewModel = mantenimientoViewModel, onVolver = { navController.popBackStack() })
             }
             composable(RUTA_CONFIGURACION) {
                 ConfiguracionScreen(
                     onVolver = { navController.popBackStack() },
-                    onAbrirCatalogoAceites = { navController.navigate(RUTA_ACEITES) },
                     onAbrirCuenta = { navController.navigate(RUTA_CUENTA) }
                 )
             }
             composable(RUTA_CUENTA) {
                 CuentaScreen(onVolver = { navController.popBackStack() })
-            }
-            composable(RUTA_ACEITES) {
-                AceiteScreen(onVolver = { navController.popBackStack() })
             }
         }
     }

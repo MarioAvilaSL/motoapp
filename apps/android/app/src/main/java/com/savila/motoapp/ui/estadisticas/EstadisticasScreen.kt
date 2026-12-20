@@ -41,7 +41,6 @@ fun EstadisticasScreen() {
             EstadisticasViewModel(
                 vehiculoRepository = container.vehiculoRepository,
                 mantenimientoRepository = container.mantenimientoRepository,
-                aceiteRepository = container.aceiteRepository,
                 configuracionRepository = container.configuracionRepository
             )
         }
@@ -77,28 +76,28 @@ fun EstadisticasScreen() {
                 )
                 EstadisticaCard(
                     icono = Icons.Filled.Water,
-                    titulo = "Cambios realizados",
-                    valor = "${estado.numeroCambios}",
+                    titulo = "Mantenimientos",
+                    valor = "${estado.numeroMantenimientos}",
                     modifier = Modifier.weight(1f)
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                 EstadisticaCard(
                     icono = Icons.Filled.Speed,
-                    titulo = "Promedio entre cambios",
-                    valor = if (estado.numeroCambios > 0) "${"%.0f".format(estado.kmPromedioEntreCambios)} km" else "—",
+                    titulo = "Promedio entre mantenimientos",
+                    valor = if (estado.numeroMantenimientos > 0) "${"%.0f".format(estado.kmPromedioEntreMantenimientos)} km" else "—",
                     modifier = Modifier.weight(1f)
                 )
                 EstadisticaCard(
                     icono = Icons.Filled.LocalGasStation,
-                    titulo = "Aceite más usado",
-                    valor = estado.aceiteMasUtilizado ?: "—",
+                    titulo = "Gasto en mantenimiento",
+                    valor = "$" + "%.2f".format(java.util.Locale.US, estado.gastoTotal),
                     modifier = Modifier.weight(1f)
                 )
             }
 
             if (estado.intervalosKm.size >= 2) {
-                Text("Km recorridos entre cada cambio", style = MaterialTheme.typography.titleMedium)
+                Text("Km recorridos entre cada mantenimiento", style = MaterialTheme.typography.titleMedium)
                 Card(modifier = Modifier.fillMaxWidth()) {
                     GraficaBarras(
                         valores = estado.intervalosKm,

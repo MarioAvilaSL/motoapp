@@ -2,7 +2,6 @@ package com.savila.motoapp.data.local
 
 import androidx.room.TypeConverter
 import com.savila.motoapp.data.local.entity.EstadoViaje
-import com.savila.motoapp.data.local.entity.TipoAceite
 import com.savila.motoapp.data.local.entity.TipoVehiculo
 
 class Converters {
@@ -12,12 +11,6 @@ class Converters {
 
     @TypeConverter
     fun toTipoVehiculo(valor: String): TipoVehiculo = TipoVehiculo.valueOf(valor)
-
-    @TypeConverter
-    fun fromTipoAceite(valor: TipoAceite): String = valor.name
-
-    @TypeConverter
-    fun toTipoAceite(valor: String): TipoAceite = TipoAceite.valueOf(valor)
 
     @TypeConverter
     fun fromEstadoViaje(valor: EstadoViaje): String = valor.name

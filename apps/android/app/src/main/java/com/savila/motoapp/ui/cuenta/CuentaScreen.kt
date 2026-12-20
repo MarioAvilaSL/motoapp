@@ -37,7 +37,7 @@ import java.util.Date
 fun CuentaScreen(onVolver: () -> Unit) {
     val viewModel: CuentaViewModel = viewModel(
         factory = GenericViewModelFactory { c ->
-            CuentaViewModel(c.sesionStore, c.apiClient, c.syncRepository, c.vehiculoDao)
+            CuentaViewModel(c.sesionStore, c.apiClient, c.syncRepository, c.vehiculoDao, c.planDao, c.registroDao, c.piezaDao)
         }
     )
     val sesion by viewModel.estadoSesion.collectAsState()
@@ -78,14 +78,14 @@ fun CuentaScreen(onVolver: () -> Unit) {
             Text(
                 when {
                     pendientes == 0 -> "Todo está sincronizado."
-                    pendientes == 1 -> "1 moto con cambios pendientes de enviar."
-                    else -> "$pendientes motos con cambios pendientes de enviar."
+                    pendientes == 1 -> "1 cambio pendiente de enviar."
+                    else -> "$pendientes cambios pendientes de enviar."
                 },
                 style = MaterialTheme.typography.bodyMedium
             )
             if (conError > 0) {
                 Text(
-                    "$conError con un cambio rechazado por el servidor: ábrela, corrígela y guárdala de nuevo.",
+                    "$conError con un cambio rechazado por el servidor: ábrelo, corrígelo y guárdalo de nuevo.",
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyMedium
                 )

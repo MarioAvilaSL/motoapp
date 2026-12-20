@@ -18,7 +18,16 @@ import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
 /** Un cambio que el servidor entrega en `GET /sync/pull`. `registro` es null cuando `eliminado` es true. */
-data class CambioPull(val id: String, val seq: Long, val eliminado: Boolean, val registro: VehiculoServidor?)
+data class CambioPull(
+    val id: String,
+    val seq: Long,
+    val eliminado: Boolean,
+    val registro: VehiculoServidor?,
+    /** `motorcycle`, `plan`, `record` o `part`. */
+    val entidad: String = "motorcycle",
+    /** Para las entidades que no son motos: sus campos por nombre de la API. */
+    val datos: RegistroServidor? = null
+)
 
 data class PaginaPull(val cambios: List<CambioPull>, val cursor: Long, val hayMas: Boolean)
 
@@ -54,6 +63,53 @@ object ApiJson {
         }
     }
 
+    /** Operación de `push` para una entidad que no es moto (plan, registro o pieza). */
+    fun operacionGenerica(entidad: String, id: String, version: Int, eliminada: Boolean, valores: Map<String, Any?>): JsonObject =
+        buildJsonObject {
+            put("entity", entidad)
+            put("id", id)
+            put("baseVersion", version)
+            if (eliminada) {
+                put("kind", "delete")
+            } else {
+                put("kind", "upsert")
+                put("changes", cambios(valores))
+            }
+        }
+
+    /** Campos de un registro del servidor por nombre de la API. Los números llegan como Long o Double. */
+    fun registroServidor(o: JsonObject): RegistroServidor {
+        val reservados = setOf("id", "version", "createdAt", "updatedAt")
+        val campos = o.filterKeys { it !in reservados }.mapValues { (_, valor) -> valorSimple(valor) }
+        return RegistroServidor(
+            id = o.texto("id")!!,
+            version = o.getValue("version").jsonPrimitive().intOrNull ?: 1,
+            campos = campos,
+            creadoEl = o.texto("createdAt")?.take(10)
+        )
+    }
+
+    private fun valorSimple(e: JsonElement): Any? {
+        if (e is JsonNull || e !is JsonPrimitive) return null
+        if (e.isString) return e.content
+        e.booleanOrNull?.let { return it }
+        return e.longOrNull ?: e.doubleOrNull
+    }
+
+    fun resultadosPushGenericos(texto: String): List<ResultadoGenerico> =
+        json.parseToJsonElement(texto).jsonObject.getValue("results").jsonArray.map { elemento ->
+            val r = elemento.jsonObject
+            val id = r.texto("id")!!
+            val registro = (r["record"] as? JsonObject)?.let { registroServidor(it) }
+            when (val estado = r.texto("status")) {
+                "applied", "merged", "unchanged" ->
+                    if (registro != null) ResultadoGenerico.Aplicado(id, registro, fusionado = estado == "merged")
+                    else ResultadoGenerico.Rechazado(id, "respuesta_invalida", "El servidor no devolvió el registro.")
+                "deleted" -> ResultadoGenerico.Eliminado(id)
+                else -> ResultadoGenerico.Rechazado(id, r.texto("code") ?: "rechazada", mensajeDeRechazo(r))
+            }
+        }
+
     fun cuerpoPush(operaciones: List<JsonObject>): String =
         buildJsonObject { put("ops", JsonArray(operaciones)) }.toString()
 
@@ -75,11 +131,15 @@ object ApiJson {
         val cambios = raiz.getValue("changes").jsonArray.map { elemento ->
             val c = elemento.jsonObject
             val eliminado = c.getValue("deleted").jsonPrimitive().booleanOrNull ?: false
+            val entidad = c.texto("entity") ?: "motorcycle"
+            val registro = if (eliminado) null else c.getValue("record").jsonObject
             CambioPull(
                 id = c.texto("id")!!,
                 seq = c.getValue("seq").jsonPrimitive().longOrNull ?: 0L,
                 eliminado = eliminado,
-                registro = if (eliminado) null else vehiculoServidor(c.getValue("record").jsonObject)
+                registro = if (registro != null && entidad == "motorcycle") vehiculoServidor(registro) else null,
+                entidad = entidad,
+                datos = if (registro != null && entidad != "motorcycle") registroServidor(registro) else null
             )
         }
         return PaginaPull(

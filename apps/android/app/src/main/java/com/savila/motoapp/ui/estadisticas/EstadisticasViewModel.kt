@@ -2,8 +2,8 @@ package com.savila.motoapp.ui.estadisticas
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.savila.motoapp.data.local.entity.TipoAceite
-import com.savila.motoapp.data.repository.AceiteRepository
+import com.savila.motoapp.data.local.entity.RegistroEntity
+import com.savila.motoapp.data.local.entity.VehiculoEntity
 import com.savila.motoapp.data.repository.ConfiguracionRepository
 import com.savila.motoapp.data.repository.MantenimientoRepository
 import com.savila.motoapp.data.repository.VehiculoRepository
@@ -17,19 +17,43 @@ import kotlinx.coroutines.flow.stateIn
 
 data class EstadisticasUiState(
     val kmTotalesRecorridos: Double = 0.0,
-    val numeroCambios: Int = 0,
-    val kmPromedioEntreCambios: Double = 0.0,
-    val aceiteMasUtilizado: String? = null,
+    val numeroMantenimientos: Int = 0,
+    val kmPromedioEntreMantenimientos: Double = 0.0,
+    /** Suma del costo total de cada mantenimiento (USD). El costo de las piezas es informativo y no se suma. */
+    val gastoTotal: Double = 0.0,
     val hayVehiculoActivo: Boolean = false,
-    // Km recorridos en cada intervalo entre cambios de aceite, en orden cronológico,
-    // usado para dibujar la gráfica de barras simple.
+    /** Km recorridos entre un mantenimiento y el siguiente, en orden cronológico, para la gráfica de barras. */
     val intervalosKm: List<Double> = emptyList()
 )
+
+/** Cálculo puro de las estadísticas de una moto (se prueba sin Android). */
+object CalculoEstadisticas {
+    fun calcular(moto: VehiculoEntity, registros: List<RegistroEntity>): EstadisticasUiState {
+        val visibles = registros.filter { !it.eliminado }
+        val kmTotales = (moto.kilometrajeActual - moto.kilometrajeInicial).coerceAtLeast(0.0)
+
+        // Intervalos entre mantenimientos consecutivos, partiendo del kilometraje inicial de la moto.
+        val ordenados = visibles.sortedWith(compareBy<RegistroEntity> { it.fecha }.thenBy { it.kilometraje })
+        val intervalos = mutableListOf<Double>()
+        var anterior = moto.kilometrajeInicial
+        for (r in ordenados) {
+            intervalos += (r.kilometraje - anterior).coerceAtLeast(0.0)
+            anterior = maxOf(anterior, r.kilometraje)
+        }
+        return EstadisticasUiState(
+            kmTotalesRecorridos = kmTotales,
+            numeroMantenimientos = visibles.size,
+            kmPromedioEntreMantenimientos = if (intervalos.isEmpty()) 0.0 else intervalos.average(),
+            gastoTotal = visibles.sumOf { it.costo ?: 0.0 },
+            hayVehiculoActivo = true,
+            intervalosKm = intervalos
+        )
+    }
+}
 
 class EstadisticasViewModel(
     vehiculoRepository: VehiculoRepository,
     mantenimientoRepository: MantenimientoRepository,
-    aceiteRepository: AceiteRepository,
     configuracionRepository: ConfiguracionRepository
 ) : ViewModel() {
 
@@ -41,56 +65,12 @@ class EstadisticasViewModel(
             } else {
                 combine(
                     vehiculoRepository.observarPorId(vehiculoId),
-                    mantenimientoRepository.observarPorVehiculo(vehiculoId),
-                    aceiteRepository.observarTodos()
-                ) { vehiculo, mantenimientos, aceites ->
-                    if (vehiculo == null) {
-                        EstadisticasUiState(hayVehiculoActivo = false)
-                    } else {
-                        // RF15: km totales recorridos desde el registro del vehículo
-                        val kmTotales = (vehiculo.kilometrajeActual - vehiculo.kilometrajeInicial)
-                            .coerceAtLeast(0.0)
-
-                        val numeroCambios = mantenimientos.size
-
-                        // Promedio entre cambios: distancia total recorrida / número de cambios
-                        val promedio = if (numeroCambios > 0) kmTotales / numeroCambios else 0.0
-
-                        // Tipo de aceite más utilizado entre los mantenimientos registrados
-                        val tipoMasUsado = mantenimientos
-                            .mapNotNull { m -> aceites.firstOrNull { it.id == m.aceiteId }?.tipo }
-                            .groupingBy { it }
-                            .eachCount()
-                            .maxByOrNull { it.value }
-                            ?.key
-
-                        // Intervalos km entre cambios consecutivos (orden cronológico),
-                        // partiendo del kilometraje inicial del vehículo.
-                        val ordenados = mantenimientos.sortedBy { it.fecha }
-                        val intervalos = mutableListOf<Double>()
-                        var kmAnterior = vehiculo.kilometrajeInicial
-                        for (m in ordenados) {
-                            intervalos.add((m.kilometraje - kmAnterior).coerceAtLeast(0.0))
-                            kmAnterior = m.kilometraje
-                        }
-
-                        EstadisticasUiState(
-                            kmTotalesRecorridos = kmTotales,
-                            numeroCambios = numeroCambios,
-                            kmPromedioEntreCambios = promedio,
-                            aceiteMasUtilizado = tipoMasUsado?.let { nombreTipoAceite(it) },
-                            hayVehiculoActivo = true,
-                            intervalosKm = intervalos
-                        )
-                    }
+                    mantenimientoRepository.observarRegistros(vehiculoId)
+                ) { vehiculo, registros ->
+                    if (vehiculo == null) EstadisticasUiState(hayVehiculoActivo = false)
+                    else CalculoEstadisticas.calcular(vehiculo, registros)
                 }
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), EstadisticasUiState())
-}
-
-fun nombreTipoAceite(tipo: TipoAceite): String = when (tipo) {
-    TipoAceite.MINERAL -> "Mineral"
-    TipoAceite.SEMISINTETICO -> "Semisintético"
-    TipoAceite.SINTETICO -> "Sintético"
 }

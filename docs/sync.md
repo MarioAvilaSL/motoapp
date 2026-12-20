@@ -57,3 +57,11 @@ Se eligió así porque el uso es de una sola persona con dos dispositivos: los c
 - **Borrado en cascada**: borrar una moto o un registro marca como borrados a sus hijos, cada uno con su propio número de cambio, para que los demás dispositivos los reciban.
 - **Odómetro**: al aplicar un registro, el servidor sube `currentKm` de la moto (nunca lo baja); la moto llega en el siguiente `pull` con su versión nueva.
 - **`pull` consistente**: se lee todo en una sola transacción de lectura con instantánea, así el cursor no puede saltarse un cambio confirmado a mitad de la lectura; los resultados de todas las tablas se mezclan por número de cambio.
+
+## Mantenimiento en Android (fase 3B)
+- **Base local v3.** `planes`, `registros` y `piezas` (ids UUID, columnas de sincronización iguales a las de las motos). La migración 2→3 borra las tablas antiguas `aceites` y `mantenimientos` y crea las nuevas; las motos y los viajes se conservan. Como el teléfono ya había sincronizado antes, `SesionStore.prepararEsquema` reinicia el cursor una vez para volver a descargar todo (lo que ya se conocía se ignora por su versión).
+- **Motor genérico.** `EsquemaSync` traduce cada entidad a los nombres de campo de la API y `MotorSync` aplica las mismas reglas que las motos: se envía solo lo cambiado, un campo editado mientras se enviaba sigue pendiente, lo recibido no pisa lo pendiente, el borrado gana. Las motos siguen con su propio código (`SyncLogic`), ya probado.
+- **Orden de envío:** moto → plan → registro → pieza. Un rechazo (por ejemplo `parent_missing`) marca solo esa fila con su motivo.
+- **Borrados.** Una fila nunca enviada se borra del todo; una ya sincronizada se marca y se borra al confirmarlo el servidor. Las piezas de un registro borrado no se envían (el servidor las borra en cascada). Al borrar un plan, sus registros se desvinculan (`planId = null`).
+- **Estado de los planes.** `CalculoPlan` (Kotlin puro) es el mismo cálculo que `apps/api/src/maintenance/status.ts`; las pruebas verifican que teléfono y API den el mismo estado, fechas y km restantes.
+- **Avisos.** `AvisosWorker` (cada 6 h) y la apertura de la app revisan los planes y notifican una vez al pasar a "próximo" y otra al pasar a "vencido"; al cumplirse el plan, el aviso se rearma.

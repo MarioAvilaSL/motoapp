@@ -15,7 +15,6 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -50,7 +49,6 @@ import kotlinx.coroutines.launch
 @Composable
 fun ConfiguracionScreen(
     onVolver: () -> Unit,
-    onAbrirCatalogoAceites: () -> Unit,
     onAbrirCuenta: () -> Unit
 ) {
     val context = LocalContext.current
@@ -126,19 +124,19 @@ fun ConfiguracionScreen(
             modifier = Modifier.fillMaxSize().padding(padding).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            SeccionTitulo(Icons.Filled.NotificationsActive, "Recordatorios")
+            SeccionTitulo(Icons.Filled.NotificationsActive, "Valores de partida de un plan nuevo")
 
             OutlinedTextField(
                 value = textoKmEntreCambios,
                 onValueChange = { valor -> textoKmEntreCambios = valor.filter { it.isDigit() } },
-                label = { Text("Km por defecto entre cambios") },
+                label = { Text("Cada cuántos km (plan nuevo)") },
                 modifier = Modifier.fillMaxWidth()
             )
 
             OutlinedTextField(
                 value = textoKmAviso,
                 onValueChange = { valor -> textoKmAviso = valor.filter { it.isDigit() } },
-                label = { Text("Avisar cuando falten (km)") },
+                label = { Text("Avisar cuando falten (km, plan nuevo)") },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -173,20 +171,6 @@ fun ConfiguracionScreen(
                 ) {
                     Icon(Icons.Filled.Sync, contentDescription = null, modifier = Modifier.padding(end = 12.dp))
                     Text("Cuenta y sincronización", modifier = Modifier.weight(1f))
-                    Icon(Icons.Filled.ChevronRight, contentDescription = null)
-                }
-            }
-
-            Divider()
-
-            SeccionTitulo(Icons.Filled.LocalGasStation, "Catálogo")
-            Card(modifier = Modifier.fillMaxWidth().clickable { onAbrirCatalogoAceites() }) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Filled.LocalGasStation, contentDescription = null, modifier = Modifier.padding(end = 12.dp))
-                    Text("Administrar tipos de aceite", modifier = Modifier.weight(1f))
                     Icon(Icons.Filled.ChevronRight, contentDescription = null)
                 }
             }

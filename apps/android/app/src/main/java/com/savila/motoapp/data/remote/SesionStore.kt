@@ -30,6 +30,7 @@ class SesionStore(private val context: Context) {
         val REFRESH = stringPreferencesKey("refresh_cifrado")
         val CURSOR = longPreferencesKey("cursor")
         val ULTIMA_SYNC = longPreferencesKey("ultima_sync")
+        val ESQUEMA_SYNC = longPreferencesKey("esquema_sync")
     }
 
     val estado: Flow<EstadoSesion> = context.sesionDataStore.data.map { p ->
@@ -52,6 +53,22 @@ class SesionStore(private val context: Context) {
 
     suspend fun guardarCursor(valor: Long) {
         context.sesionDataStore.edit { it[Claves.CURSOR] = valor }
+    }
+
+    /**
+     * Si la base local cambió de esquema desde la última vez, el cursor se reinicia para volver a descargar todo
+     * (lo ya conocido se ignora por su versión). Devuelve true si se reinició.
+     */
+    suspend fun prepararEsquema(actual: Int): Boolean {
+        var reiniciado = false
+        context.sesionDataStore.edit {
+            if ((it[Claves.ESQUEMA_SYNC] ?: 0L) < actual) {
+                it[Claves.CURSOR] = 0L
+                it[Claves.ESQUEMA_SYNC] = actual.toLong()
+                reiniciado = true
+            }
+        }
+        return reiniciado
     }
 
     suspend fun marcarSincronizado(ahora: Long) {

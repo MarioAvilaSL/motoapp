@@ -3,43 +3,43 @@ package com.savila.motoapp.ui.dashboard
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.savila.motoapp.data.local.entity.AceiteEntity
-import com.savila.motoapp.data.repository.AceiteRepository
 import com.savila.motoapp.data.repository.ConfiguracionRepository
 import com.savila.motoapp.data.repository.MantenimientoRepository
 import com.savila.motoapp.data.repository.VehiculoRepository
-import com.savila.motoapp.util.AlertaHelper
-import com.savila.motoapp.util.EstadoAlerta
-import com.savila.motoapp.util.NotificationHelper
+import com.savila.motoapp.data.sync.EstadoPlan
+import com.savila.motoapp.data.sync.EstadosMantenimiento
+import com.savila.motoapp.data.sync.PlanConEstado
+import com.savila.motoapp.di.AppContainer
+import com.savila.motoapp.util.AvisosMantenimiento
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
-// RF04: estado completo que necesita el dashboard principal
 data class DashboardUiState(
     val hayVehiculo: Boolean = false,
     val nombreVehiculo: String = "",
     val kilometrajeActual: Double = 0.0,
-    val hayMantenimientoRegistrado: Boolean = false,
-    val kmRestantes: Double = 0.0,
-    val fechaUltimoCambio: Long? = null,
-    val tipoAceiteUtilizado: String? = null,
-    val proximoCambioEstimado: Double = 0.0,
-    val estado: EstadoAlerta = EstadoAlerta.OK
+    val cantidadPlanes: Int = 0,
+    val vencidos: Int = 0,
+    val proximos: Int = 0,
+    /** El plan más urgente (lo vencido primero, luego lo próximo, luego el más cercano a vencer). */
+    val destacado: PlanConEstado? = null,
+    /** Fecha (`AAAA-MM-DD`) del último mantenimiento registrado. */
+    val ultimoMantenimiento: String? = null
 )
 
 class DashboardViewModel(
     vehiculoRepository: VehiculoRepository,
     mantenimientoRepository: MantenimientoRepository,
-    aceiteRepository: AceiteRepository,
     configuracionRepository: ConfiguracionRepository,
-    private val appContext: Context
+    private val appContext: Context,
+    private val container: AppContainer
 ) : ViewModel() {
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -50,38 +50,24 @@ class DashboardViewModel(
             } else {
                 combine(
                     vehiculoRepository.observarPorId(vehiculoId),
-                    mantenimientoRepository.observarUltimo(vehiculoId),
-                    aceiteRepository.observarTodos(),
-                    configuracionRepository.kmAvisoRecordatorio
-                ) { vehiculo, ultimoMantenimiento, aceites, kmAviso ->
+                    mantenimientoRepository.observarPlanes(vehiculoId),
+                    mantenimientoRepository.observarRegistros(vehiculoId)
+                ) { vehiculo, planes, registros ->
                     if (vehiculo == null) {
                         DashboardUiState(hayVehiculo = false)
-                    } else if (ultimoMantenimiento == null) {
-                        DashboardUiState(
-                            hayVehiculo = true,
-                            nombreVehiculo = vehiculo.nombre,
-                            kilometrajeActual = vehiculo.kilometrajeActual,
-                            hayMantenimientoRegistrado = false
-                        )
                     } else {
-                        // RF12/RF13: cálculo automático de km restantes y estado de alerta
-                        val calculo = AlertaHelper.calcular(
-                            kilometrajeActual = vehiculo.kilometrajeActual,
-                            proximoCambioKm = ultimoMantenimiento.proximoCambioKm,
-                            umbralAvisoKm = kmAviso
+                        val estados = EstadosMantenimiento.ordenar(
+                            EstadosMantenimiento.de(vehiculo, planes, registros, LocalDate.now().toString())
                         )
-                        val aceite: AceiteEntity? = aceites.firstOrNull { it.id == ultimoMantenimiento.aceiteId }
-
                         DashboardUiState(
                             hayVehiculo = true,
                             nombreVehiculo = vehiculo.nombre,
                             kilometrajeActual = vehiculo.kilometrajeActual,
-                            hayMantenimientoRegistrado = true,
-                            kmRestantes = calculo.kmRestantes,
-                            fechaUltimoCambio = ultimoMantenimiento.fecha,
-                            tipoAceiteUtilizado = aceite?.let { "${it.marca} ${it.viscosidad}" },
-                            proximoCambioEstimado = ultimoMantenimiento.proximoCambioKm,
-                            estado = calculo.estado
+                            cantidadPlanes = estados.size,
+                            vencidos = estados.count { it.estado.estado == EstadoPlan.VENCIDO },
+                            proximos = estados.count { it.estado.estado == EstadoPlan.PROXIMO },
+                            destacado = estados.firstOrNull { it.estado.estado != EstadoPlan.PAUSADO },
+                            ultimoMantenimiento = registros.maxOfOrNull { it.fecha }
                         )
                     }
                 }
@@ -90,13 +76,7 @@ class DashboardViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DashboardUiState())
 
     init {
-        // RF13: dispara la notificación cuando el estado indique que hay que avisar
-        viewModelScope.launch {
-            estado.collectLatest { ui ->
-                if (ui.hayMantenimientoRegistrado && ui.estado != EstadoAlerta.OK) {
-                    NotificationHelper.notificarAlerta(appContext, ui.nombreVehiculo, ui.estado, ui.kmRestantes)
-                }
-            }
-        }
+        // Al abrir la app se revisan los avisos (además de la revisión periódica en segundo plano).
+        viewModelScope.launch { AvisosMantenimiento.revisar(appContext, container) }
     }
 }

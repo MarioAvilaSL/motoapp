@@ -2,6 +2,7 @@ package com.savila.motoapp.data.remote
 
 import com.savila.motoapp.data.sync.ApiJson
 import com.savila.motoapp.data.sync.PaginaPull
+import com.savila.motoapp.data.sync.ResultadoGenerico
 import com.savila.motoapp.data.sync.ResultadoOp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -85,6 +86,15 @@ class ApiClient(
             Request.Builder().url("$servidor/api/sync/push").post(cuerpo.toRequestBody(json))
         }
         return ApiJson.resultadosPush(respuesta)
+    }
+
+    /** Igual que `push`, para planes, registros y piezas. */
+    suspend fun pushGenerico(operaciones: List<JsonObject>): List<ResultadoGenerico> {
+        val cuerpo = ApiJson.cuerpoPush(operaciones)
+        val respuesta = autenticada { servidor ->
+            Request.Builder().url("$servidor/api/sync/push").post(cuerpo.toRequestBody(json))
+        }
+        return ApiJson.resultadosPushGenericos(respuesta)
     }
 
     // --- Internos ---

@@ -29,6 +29,9 @@ interface VehiculoDao {
     @Query("SELECT * FROM vehiculos WHERE eliminado = 0 ORDER BY nombre ASC")
     fun observarTodos(): Flow<List<VehiculoEntity>>
 
+    @Query("SELECT * FROM vehiculos WHERE eliminado = 0")
+    suspend fun obtenerVisibles(): List<VehiculoEntity>
+
     @Query("SELECT * FROM vehiculos WHERE id = :id AND eliminado = 0")
     fun observarPorId(id: String): Flow<VehiculoEntity?>
 

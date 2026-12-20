@@ -4,7 +4,6 @@ import android.content.Context
 import com.savila.motoapp.data.local.AppDatabase
 import com.savila.motoapp.data.remote.ApiClient
 import com.savila.motoapp.data.remote.SesionStore
-import com.savila.motoapp.data.repository.AceiteRepository
 import com.savila.motoapp.data.repository.ConfiguracionRepository
 import com.savila.motoapp.data.repository.MantenimientoRepository
 import com.savila.motoapp.data.repository.VehiculoRepository
@@ -29,8 +28,15 @@ class AppContainer(context: Context) {
     val syncScheduler: SyncScheduler by lazy { SyncScheduler(context.applicationContext) }
 
     val syncRepository: SyncRepository by lazy {
-        SyncRepository(database.vehiculoDao(), apiClient, sesionStore)
+        SyncRepository(
+            database.vehiculoDao(), database.planDao(), database.registroDao(), database.piezaDao(),
+            apiClient, sesionStore
+        )
     }
+
+    val planDao get() = database.planDao()
+    val registroDao get() = database.registroDao()
+    val piezaDao get() = database.piezaDao()
 
     /** Para los indicadores de la interfaz: cuántas motos esperan envío o tienen un error. */
     val vehiculoDao get() = database.vehiculoDao()
@@ -40,12 +46,15 @@ class AppContainer(context: Context) {
         VehiculoRepository(database.vehiculoDao(), alCambiar = { syncScheduler.solicitar() })
     }
 
-    val aceiteRepository: AceiteRepository by lazy {
-        AceiteRepository(database.aceiteDao())
-    }
-
     val mantenimientoRepository: MantenimientoRepository by lazy {
-        MantenimientoRepository(database.mantenimientoDao(), vehiculoRepository)
+        MantenimientoRepository(
+            db = database,
+            planDao = database.planDao(),
+            registroDao = database.registroDao(),
+            piezaDao = database.piezaDao(),
+            vehiculoRepository = vehiculoRepository,
+            alCambiar = { syncScheduler.solicitar() }
+        )
     }
 
     val viajeRepository: ViajeRepository by lazy {

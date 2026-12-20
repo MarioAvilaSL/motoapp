@@ -30,10 +30,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.savila.motoapp.di.GenericViewModelFactory
-import com.savila.motoapp.util.EstadoAlerta
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import com.savila.motoapp.data.sync.CalculoPlan
+import com.savila.motoapp.data.sync.EstadoPlan
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,9 +42,9 @@ fun DashboardScreen() {
             DashboardViewModel(
                 vehiculoRepository = container.vehiculoRepository,
                 mantenimientoRepository = container.mantenimientoRepository,
-                aceiteRepository = container.aceiteRepository,
                 configuracionRepository = container.configuracionRepository,
-                appContext = appContext
+                appContext = appContext,
+                container = container
             )
         }
     )
@@ -74,8 +72,8 @@ fun DashboardScreen() {
                 modifier = Modifier.padding(top = 4.dp)
             )
 
-            if (!ui.hayMantenimientoRegistrado) {
-                // Sin mantenimientos aún: solo mostramos el kilometraje, ocupando todo el ancho
+            val destacado = ui.destacado
+            if (destacado == null) {
                 EstadisticaMini(
                     icono = Icons.Filled.Speed,
                     titulo = "Kilometraje actual",
@@ -83,19 +81,24 @@ fun DashboardScreen() {
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(
-                    "Registra tu primer cambio de aceite en la pestaña Mantenimiento para " +
-                        "ver el próximo cambio, alertas y estado del mantenimiento.",
+                    "Crea un plan de mantenimiento en la pestaña Mantenimiento (por ejemplo, cambio de aceite " +
+                        "cada 3 000 km) para ver aquí cuándo toca y recibir avisos.",
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(top = 8.dp)
                 )
             } else {
-                // Tarjeta principal de estado: la protagonista del dashboard
-                val (colorFondo, textoEstado) = when (ui.estado) {
-                    EstadoAlerta.OK -> MaterialTheme.colorScheme.primaryContainer to "Al día"
-                    EstadoAlerta.PROXIMO -> Color(0xFFFFF3CD) to "Próximo a vencer"
-                    EstadoAlerta.VENCIDO -> Color(0xFFF8D7DA) to "Mantenimiento vencido"
+                // Tarjeta principal: el plan más urgente
+                val e = destacado.estado
+                val colorFondo = when (e.estado) {
+                    EstadoPlan.VENCIDO -> Color(0xFFF8D7DA)
+                    EstadoPlan.PROXIMO -> Color(0xFFFFF3CD)
+                    else -> MaterialTheme.colorScheme.primaryContainer
                 }
-
+                val textoEstado = when (e.estado) {
+                    EstadoPlan.VENCIDO -> "Mantenimiento vencido"
+                    EstadoPlan.PROXIMO -> "Próximo a vencer"
+                    else -> "Todo al día"
+                }
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = colorFondo)
@@ -104,23 +107,13 @@ fun DashboardScreen() {
                         modifier = Modifier.fillMaxWidth().padding(20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(textoEstado, style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            if (ui.estado == EstadoAlerta.VENCIDO)
-                                "Sobrepasado por ${"%.0f".format(-ui.kmRestantes)} km"
-                            else
-                                "${"%.0f".format(ui.kmRestantes)} km para el próximo cambio",
-                            style = MaterialTheme.typography.headlineLarge
-                        )
+                        Text(textoEstado, style = MaterialTheme.typography.titleMedium, color = Color.Black)
+                        Text(destacado.plan.nombre, style = MaterialTheme.typography.headlineMedium, color = Color.Black)
+                        Text(CalculoPlan.describir(e), style = MaterialTheme.typography.titleMedium, color = Color.Black)
                     }
                 }
 
-                // Cuadrícula 2x2 con el resto de la información (RF04), más compacta que
-                // 4 tarjetas apiladas de ancho completo.
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                     EstadisticaMini(
                         icono = Icons.Filled.Speed,
                         titulo = "Kilometraje actual",
@@ -129,27 +122,22 @@ fun DashboardScreen() {
                     )
                     EstadisticaMini(
                         icono = Icons.Filled.CalendarMonth,
-                        titulo = "Último cambio",
-                        valor = ui.fechaUltimoCambio?.let {
-                            SimpleDateFormat("dd MMM yyyy", Locale("es", "ES")).format(Date(it))
-                        } ?: "—",
+                        titulo = "Último mantenimiento",
+                        valor = ui.ultimoMantenimiento ?: "—",
                         modifier = Modifier.weight(1f)
                     )
                 }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                     EstadisticaMini(
                         icono = Icons.Filled.LocalGasStation,
-                        titulo = "Aceite utilizado",
-                        valor = ui.tipoAceiteUtilizado ?: "No especificado",
+                        titulo = "Vencidos / próximos",
+                        valor = "${ui.vencidos} / ${ui.proximos}",
                         modifier = Modifier.weight(1f)
                     )
                     EstadisticaMini(
                         icono = Icons.Filled.TrendingUp,
-                        titulo = "Próximo cambio",
-                        valor = "${"%.0f".format(ui.proximoCambioEstimado)} km",
+                        titulo = "Planes activos",
+                        valor = "${ui.cantidadPlanes}",
                         modifier = Modifier.weight(1f)
                     )
                 }

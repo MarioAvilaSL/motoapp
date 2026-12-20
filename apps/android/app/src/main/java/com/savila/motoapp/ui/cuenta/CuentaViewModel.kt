@@ -5,6 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.savila.motoapp.data.local.dao.PiezaDao
+import com.savila.motoapp.data.local.dao.PlanDao
+import com.savila.motoapp.data.local.dao.RegistroDao
 import com.savila.motoapp.data.local.dao.VehiculoDao
 import com.savila.motoapp.data.remote.ApiClient
 import com.savila.motoapp.data.remote.ApiException
@@ -14,6 +17,7 @@ import com.savila.motoapp.data.sync.ResultadoSync
 import com.savila.motoapp.data.sync.SyncLogic
 import com.savila.motoapp.data.sync.SyncRepository
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -34,16 +38,26 @@ class CuentaViewModel(
     private val sesion: SesionStore,
     private val api: ApiClient,
     private val sync: SyncRepository,
-    dao: VehiculoDao
+    dao: VehiculoDao,
+    planDao: PlanDao,
+    registroDao: RegistroDao,
+    piezaDao: PiezaDao
 ) : ViewModel() {
 
     val estadoSesion: StateFlow<EstadoSesion> = sesion.estado
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), EstadoSesion("", "", false, 0L))
 
-    val pendientes: StateFlow<Int> = dao.observarCantidadPendientes()
+    // Se cuentan motos, planes, registros y piezas.
+    val pendientes: StateFlow<Int> = combine(
+        dao.observarCantidadPendientes(), planDao.observarCantidadPendientes(),
+        registroDao.observarCantidadPendientes(), piezaDao.observarCantidadPendientes()
+    ) { a, b, c, d -> a + b + c + d }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
-    val conError: StateFlow<Int> = dao.observarCantidadConError()
+    val conError: StateFlow<Int> = combine(
+        dao.observarCantidadConError(), planDao.observarCantidadConError(),
+        registroDao.observarCantidadConError(), piezaDao.observarCantidadConError()
+    ) { a, b, c, d -> a + b + c + d }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
     var form by mutableStateOf(CuentaFormState())

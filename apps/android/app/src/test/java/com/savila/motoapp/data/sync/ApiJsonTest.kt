@@ -8,6 +8,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -125,5 +126,50 @@ class ApiJsonTest {
     fun mensajeDeError_ignoraCuerposRaros() {
         assertEquals("Credenciales inválidas", ApiJson.mensajeDeError("""{"code":"x","message":"Credenciales inválidas"}"""))
         assertNull(ApiJson.mensajeDeError("<html>502</html>"))
+    }
+
+    @Test
+    fun pull_mezclaMotosYEntidadesDeMantenimiento() {
+        val pagina = ApiJson.paginaPull(
+            """{"changes":[
+              {"entity":"motorcycle","id":"m1","seq":1,"version":1,"deleted":false,"record":{"id":"m1","version":1,"name":"M","vehicleType":"motorcycle","brand":"B","model":"X","initialKm":0,"currentKm":10}},
+              {"entity":"plan","id":"p1","seq":2,"version":1,"deleted":false,"record":{"id":"p1","version":1,"motorcycleId":"m1","name":"Aceite","everyKm":3000,"everyDays":null,"warnKm":200,"warnDays":15,"active":true,"createdAt":"2026-12-02T15:00:00.000Z","updatedAt":"2026-12-02T15:00:00.000Z"}},
+              {"entity":"part","id":"x1","seq":3,"version":2,"deleted":true,"record":null}
+            ],"cursor":3,"hasMore":false}"""
+        )
+        assertEquals(listOf("motorcycle", "plan", "part"), pagina.cambios.map { it.entidad })
+        assertNotNull(pagina.cambios[0].registro)
+        assertNull(pagina.cambios[0].datos)
+        val plan = pagina.cambios[1].datos!!
+        assertNull(pagina.cambios[1].registro)
+        assertEquals("2026-12-02", plan.creadoEl)
+        assertEquals(3000L, plan.campos["everyKm"])
+        assertEquals(true, plan.campos["active"])
+        assertNull(plan.campos["everyDays"])
+        assertFalse(plan.campos.containsKey("updatedAt"))
+        assertTrue(pagina.cambios[2].eliminado)
+    }
+
+    @Test
+    fun push_operacionGenerica_ySusResultados() {
+        val op = ApiJson.operacionGenerica("record", "r1", 0, false, mapOf("kind" to "routine", "cost" to null, "odometerKm" to 100.5))
+        val cuerpo = Json.parseToJsonElement(ApiJson.cuerpoPush(listOf(op))).jsonObject["ops"]!!.jsonArray[0].jsonObject
+        assertEquals("record", cuerpo["entity"]!!.jsonPrimitive.content)
+        assertEquals("upsert", cuerpo["kind"]!!.jsonPrimitive.content)
+        assertEquals(JsonNull, cuerpo["changes"]!!.jsonObject["cost"])
+        val borrar = ApiJson.operacionGenerica("part", "x1", 4, true, emptyMap())
+        assertEquals("delete", borrar["kind"]!!.jsonPrimitive.content)
+        assertNull(borrar["changes"])
+
+        val r = ApiJson.resultadosPushGenericos(
+            """{"results":[
+              {"id":"r1","status":"applied","record":{"id":"r1","version":1,"kind":"routine","odometerKm":100.5}},
+              {"id":"x1","status":"deleted"},
+              {"id":"p9","status":"rejected","code":"parent_missing","message":"La moto no existe."}
+            ]}"""
+        )
+        assertEquals(100.5, (r[0] as ResultadoGenerico.Aplicado).registro.campos["odometerKm"])
+        assertEquals(ResultadoGenerico.Eliminado("x1"), r[1])
+        assertEquals("parent_missing", (r[2] as ResultadoGenerico.Rechazado).codigo)
     }
 }

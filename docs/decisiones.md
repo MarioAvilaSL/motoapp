@@ -24,3 +24,8 @@
 - **Costos solo en el registro**; las piezas llevan un costo informativo. Evita contarlo dos veces en estadísticas.
 - **Reemplazo de las tablas locales antiguas de Android** (aceites/mantenimientos) por plan/registro/pieza con UUID: se pierden los datos de prueba locales de mantenimiento; las motos se conservan porque están en el servidor.
 - **Entrega en dos partes**: 3A servidor + web (probada de punta a punta), 3B Android con su sincronización y notificaciones.
+
+### Fase 3B: Android (19 de diciembre de 2026)
+- **Motor de sincronización genérico solo para las entidades nuevas.** Se dejó el código de motos (`SyncLogic`) tal cual porque ya está probado y funciona; unificarlo habría reescrito 30 pruebas sin ganar funciones. Contra: hay dos caminos de fusión; si cambian las reglas, hay que tocar ambos.
+- **Los ajustes "km entre cambios" y "avisar con" pasan a ser valores de partida de cada plan nuevo**, en lugar de un único valor global.
+- **Se quitó el catálogo de aceites.** El aceite ahora se anota como pieza del registro (marca, viscosidad, tipo y cantidad).
